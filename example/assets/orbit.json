@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "id": "orbit",
+  "yaw": 6.875,
+  "pitch": 0,
+  "zoom": 1,
+  "perspective": false,
+  "fov": 38,
+  "animation": "none",
+  "speed": 1,
+  "colors": {},
+  "hidden": [],
+  "lights": {}
+}

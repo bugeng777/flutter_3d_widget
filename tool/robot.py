@@ -2,6 +2,7 @@
 import bpy
 from math import pi
 from pathlib import Path
+from mathutils import Matrix
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 palette = {}
@@ -19,7 +20,7 @@ def part(name, xyz, dims, color, bevel=0):
     else:
         bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=.5, location=xyz)
     obj = bpy.context.object
-    obj.name = name
+    obj.name = name + (".L" if xyz[0]<0 else ".R" if xyz[0]>0 else "")
     obj.dimensions = dims
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     if bevel:
@@ -32,6 +33,7 @@ def part(name, xyz, dims, color, bevel=0):
 def ring(radius, tube, y, color):
     bpy.ops.mesh.primitive_torus_add(major_radius=radius, minor_radius=tube,
         major_segments=48, minor_segments=12, location=(0,y,0), rotation=(pi/2,0,0))
+    bpy.context.object.name = "Chest" if color=="trim" else "Halo"
     bpy.context.object.data.materials.append(palette[color])
 
 
@@ -51,8 +53,22 @@ for s in (-1,1):
     part('Boot',(.58*s,-.13,-1.72),(.93,1.13,.62),'shell',.26)
     part('Sole',(.58*s,-.13,-2.01),(.88,1.04,.16),'trim',.075)
 bpy.ops.object.select_all(action='SELECT')
-bpy.ops.object.join()
 bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-bpy.context.object.name = 'Orbit'
+# A rigid arm and its child grip rotate around a shared shoulder pivot.
+scene = bpy.context.scene
+scene.render.fps = 30
+scene.frame_start, scene.frame_end = 1, 61
+arm = bpy.data.objects['Arm.R']
+grip = bpy.data.objects['Grip.R']
+pivot = (1.36, 0, .32)
+arm.data.transform(Matrix.Translation(tuple(-v for v in pivot)))
+arm.location = pivot
+grip.parent = arm
+grip.location = tuple(-v for v in pivot)
+for frame, degrees in [(1, 0), (14, 118), (23, 88), (32, 121), (41, 88), (48, 117), (61, 0)]:
+    arm.rotation_euler.y = -degrees*pi/180
+    arm.keyframe_insert(data_path='rotation_euler', frame=frame)
+arm.animation_data.action.name = 'Wave'
+scene.frame_set(1)
 bpy.ops.export_scene.gltf(filepath=str(Path(__file__).resolve().parents[1]/'example/assets/orbit.glb'),
                           export_format='GLB', export_yup=True, export_texcoords=False, export_normals=False)

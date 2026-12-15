@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_spatial/flutter_spatial.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:spatial_example/main.dart';
-import 'package:spatial_example/orbit.dart';
 import '../test/widget_test.dart' as suite;
 
 void main() {
@@ -13,7 +12,7 @@ void main() {
   suite.main();
   testWidgets('lighting controls repaint Orbit on device', (tester) async {
     final bytes = await rootBundle.load('assets/orbit.glb');
-    await tester.pumpWidget(MaterialApp(home: Playground(Orbit(bytes))));
+    await tester.pumpWidget(MaterialApp(home: Playground(SpatialMesh(bytes))));
     await tester.pumpAndSettle();
     final state = tester.state<PlaygroundState>(find.byType(Playground));
     final initial = state.lights;
@@ -26,7 +25,12 @@ void main() {
 
     Future<int> brightness() async {
       final frame = tester.renderObject<RenderRepaintBoundary>(
-        find.byKey(const ValueKey('model-frame')),
+        find
+            .ancestor(
+              of: find.byKey(const ValueKey('model-frame')),
+              matching: find.byType(RepaintBoundary),
+            )
+            .first,
       );
       final image = await frame.toImage(pixelRatio: .5);
       final pixels = (await image.toByteData())!.buffer.asUint8List();

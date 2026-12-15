@@ -1,49 +1,93 @@
 import 'dart:convert';
 import 'dart:math' as math;
 import 'panel.dart';
-import 'package:flutter/gestures.dart';
+import 'package:flutter/foundation.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_spatial/flutter_spatial.dart';
-import 'orbit.dart';
+import 'controls.dart';
+import 'debug_tools.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final model = Orbit(await rootBundle.load('assets/orbit.glb'));
+  final model = SpatialMesh(await rootBundle.load('assets/orbit.glb'));
+  final initial = SpatialScene.fromJson(
+    jsonDecode(await rootBundle.loadString('assets/orbit.json')),
+  );
   runApp(
-    MaterialApp(debugShowCheckedModeBanner: false, home: Playground(model)),
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: Playground(model, initial: initial),
+    ),
   );
 }
 
 class Playground extends StatefulWidget {
-  const Playground(this.model, {super.key});
-  final Orbit model;
+  const Playground(
+    this.model, {
+    super.key,
+    this.initial = const SpatialScene(yaw: 6.875),
+  });
+  final SpatialMesh model;
+  final SpatialScene initial;
   @override
   State<Playground> createState() => PlaygroundState();
 }
 
 class PlaygroundState extends State<Playground> {
-  double yaw = .12;
+  late SpatialScene scene = widget.initial;
+  double get yaw => scene.yaw;
+  int tab = 0;
+  String material = 'shell';
+  SpatialHit? selected;
+  late final materials = {for (final f in widget.model.triangles) f.$5: f.$4};
+  final view = GlobalKey<SpatialViewState>();
+  int? get cache => view.currentState?.projectionCount;
+  void update(SpatialScene next) => setState(() => scene = next);
+  void apply(Map<String, dynamic> json, bool replace) {
+    final next = replace ? SpatialScene.fromJson(json) : scene.patch(json);
+    if (next.id != widget.initial.id) throw const FormatException('模型 ID 不匹配');
+    if (next.clip != null && !widget.model.clips.containsKey(next.clip)) {
+      throw FormatException('模型没有动作 ${next.clip}');
+    }
+    for (final key in [...next.colors.keys, ...next.hidden]) {
+      if (!materials.containsKey(key)) throw FormatException('找不到材质 $key');
+    }
+    update(next);
+  }
+
   int taps = 0;
   int? row;
   final scroll = ScrollController();
+  late final tools = OrbitTools(() => scene, widget.model, view, apply);
+  @override
+  void initState() {
+    super.initState();
+    tools.attach();
+  }
+
   @override
   void dispose() {
+    tools.detach();
     scroll.dispose();
     super.dispose();
   }
 
-  SpatialLights lights = presets.values.first;
+  bool active(SpatialLights preset) =>
+      mapEquals(lights.toJson(), preset.toJson());
+  SpatialLights get lights => scene.lights;
+  set lights(SpatialLights value) => scene = scene.copyWith(lights: value);
   bool expanded = true, studio = false;
-  Projection? cache;
+
   void copy() async {
-    await Clipboard.setData(ClipboardData(text: jsonEncode(lights.toJson())));
+    await Clipboard.setData(ClipboardData(text: jsonEncode(scene.toJson())));
     if (mounted) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
           const SnackBar(
-            content: Text('已复制灯光参数 JSON'),
+            content: Text('已复制场景 JSON'),
             duration: Duration(seconds: 1),
           ),
         );
@@ -67,12 +111,25 @@ class PlaygroundState extends State<Playground> {
                     children: [
                       const Expanded(
                         child: Text(
-                          'Orbit  /  布光',
+                          'Orbit',
                           style: TextStyle(
                             fontSize: 20,
                             color: Colors.white,
                             fontWeight: FontWeight.w700,
                           ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: '编辑场景',
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => SceneEditor(scene, apply),
+                          ),
+                        ),
+                        icon: const Icon(
+                          Icons.data_object,
+                          color: Colors.white,
                         ),
                       ),
                       IconButton(
@@ -84,7 +141,7 @@ class PlaygroundState extends State<Playground> {
                         ),
                       ),
                       IconButton(
-                        tooltip: '复制参数',
+                        tooltip: '复制场景',
                         onPressed: copy,
                         icon: const Icon(
                           Icons.content_copy_rounded,
@@ -94,8 +151,9 @@ class PlaygroundState extends State<Playground> {
                       ),
                       TextButton(
                         onPressed: () => setState(() {
-                          lights = presets.values.first;
-                          yaw = .12;
+                          scene = widget.initial;
+                          selected = null;
+                          material = "shell";
                         }),
                         child: const Text(
                           '重置',
@@ -163,39 +221,17 @@ class PlaygroundState extends State<Playground> {
                         child: Center(
                           child: AspectRatio(
                             aspectRatio: 1,
-                            child: LayoutBuilder(
-                              builder: (context, box) {
-                                if (cache?.angle != yaw ||
-                                    cache?.side != box.maxWidth ||
-                                    cache?.mesh != widget.model) {
-                                  cache = Projection(
-                                    widget.model,
-                                    yaw,
-                                    box.maxWidth,
-                                  );
-                                }
-                                final projection = cache!;
-                                return SpatialHitRegion(
-                                  contains: (p, _) => projection.hitTest(p),
-                                  child: GestureDetector(
-                                    behavior: HitTestBehavior.opaque,
-                                    onTap: () => setState(() => taps++),
-                                    dragStartBehavior: DragStartBehavior.down,
-                                    onHorizontalDragUpdate: (d) => setState(
-                                      () => yaw += d.delta.dx * .012,
-                                    ),
-                                    child: RepaintBoundary(
-                                      key: const ValueKey('model-frame'),
-                                      child: CustomPaint(
-                                        painter: OrbitPainter(
-                                          projection,
-                                          lights,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              },
+                            child: SpatialView(
+                              key: view,
+                              mesh: widget.model,
+                              scene: scene,
+                              onChanged: update,
+                              onTap: (hit) => setState(() {
+                                taps++;
+                                selected = hit;
+                                if (hit != null) material = hit.material;
+                              }),
+                              frameKey: const ValueKey('model-frame'),
                             ),
                           ),
                         ),
@@ -209,9 +245,8 @@ class PlaygroundState extends State<Playground> {
                     children: [
                       Expanded(
                         child: Text(
-                          studio
-                              ? '左右拖动机器人旋转'
-                              : '模型 $taps  ·  列表 ${row ?? "—"}  ·  拖动旋转',
+                          '${selected?.node ?? "模型"} $taps  ·  列表 ${row ?? "—"}  ·  拖动旋转',
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: Color(0xffb5c9d9),
                             fontSize: 12,
@@ -234,6 +269,38 @@ class PlaygroundState extends State<Playground> {
                 ),
                 if (expanded)
                   Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Row(
+                      children: [
+                        for (final (index, label) in [
+                          '布光',
+                          '镜头',
+                          '动作',
+                          '材质',
+                        ].indexed)
+                          Expanded(
+                            child: TextButton(
+                              style: TextButton.styleFrom(
+                                foregroundColor: tab == index
+                                    ? const Color(0xff85e7ca)
+                                    : Colors.white70,
+                              ),
+                              onPressed: () => setState(() => tab = index),
+                              child: Text(
+                                label,
+                                style: TextStyle(
+                                  fontWeight: tab == index
+                                      ? FontWeight.bold
+                                      : FontWeight.normal,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                if (expanded && tab == 0)
+                  Padding(
                     padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
                     child: Row(
                       children: [
@@ -251,10 +318,10 @@ class PlaygroundState extends State<Playground> {
                                   minimumSize: const Size(0, 38),
                                   tapTargetSize:
                                       MaterialTapTargetSize.shrinkWrap,
-                                  foregroundColor: lights == preset.value
+                                  foregroundColor: active(preset.value)
                                       ? ink
                                       : Colors.white,
-                                  backgroundColor: lights == preset.value
+                                  backgroundColor: active(preset.value)
                                       ? const Color(0xff85e7ca)
                                       : const Color(0xff253447),
                                 ),
@@ -267,10 +334,18 @@ class PlaygroundState extends State<Playground> {
                   ),
               ],
             );
-            final panel = LightPanel(
-              lights,
-              (value) => setState(() => lights = value),
-            );
+            final panel = tab != 0
+                ? SceneControls(
+                    tab,
+                    scene,
+                    update,
+                    material,
+                    (v) => setState(() => material = v),
+                    materials,
+                    widget.model.clips,
+                    () => view.currentState?.clock.value ?? 0,
+                  )
+                : LightPanel(lights, (value) => setState(() => lights = value));
             if (horizontal) {
               return Row(
                 children: [
