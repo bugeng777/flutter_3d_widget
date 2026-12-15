@@ -1,5 +1,6 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
+export 'lighting.dart';
 
 /// Filters the entire child subtree before any gesture recognizer participates.
 ///
