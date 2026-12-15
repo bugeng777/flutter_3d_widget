@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:flutter_spatial/flutter_spatial.dart';
+import 'package:flutter_3d_widget/flutter_3d_widget.dart';
 import 'panel.dart';
 
 class SceneControls extends StatelessWidget {

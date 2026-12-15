@@ -2,7 +2,7 @@
 
 ```dart
 import 'package:flutter/services.dart';
-import 'package:flutter_spatial/mesh.dart';
+import 'package:flutter_3d_widget/mesh.dart';
 
 Future<SpatialMesh> loadModel(String path) async {
   final bytes = await rootBundle.load(path);

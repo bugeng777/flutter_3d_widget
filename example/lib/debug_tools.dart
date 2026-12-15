@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:developer';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_spatial/flutter_spatial.dart';
+import 'package:flutter_3d_widget/flutter_3d_widget.dart';
 
 /// Uses the authenticated local Flutter debug VM connection. No HTTP server.
 class OrbitTools {

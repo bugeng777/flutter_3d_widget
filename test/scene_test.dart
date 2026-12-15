@@ -1,6 +1,6 @@
 import 'dart:convert';
-import 'package:flutter_spatial/lighting.dart';
-import 'package:flutter_spatial/scene.dart';
+import 'package:flutter_3d_widget/lighting.dart';
+import 'package:flutter_3d_widget/scene.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

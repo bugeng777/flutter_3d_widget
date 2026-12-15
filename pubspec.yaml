@@ -1,6 +1,6 @@
-name: flutter_spatial
-description: Flutter overlays with geometry-aware hit testing for interactive 3D scenes.
-version: 0.0.1-dev.1
+name: flutter_3d_widget
+description: Interactive 3D overlays for Flutter. Tap the model or scroll and tap through empty areas to reach buttons and lists underneath.
+version: 0.2.0
 repository: https://github.com/bugeng777/flutter_spatial
 environment:
   sdk: ^3.8.0

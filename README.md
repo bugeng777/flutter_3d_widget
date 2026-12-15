@@ -1,6 +1,25 @@
-# Flutter Spatial
+# Flutter 3D Widget
 
-Interactive 3D overlays for Flutter on iOS and Android. **Experimental Flutter package.**
+**Tap the 3D model. Tap or scroll through the gaps.** On iOS and Android, touches outside the model’s silhouette reach the Flutter widgets underneath, even inside the overlay’s rectangular bounds.
+
+**点到松鼠，就和松鼠互动。点到松鼠周围的空白，就能操作下面的页面。** 即使按钮和模型组件的矩形范围重叠，只要按下的位置没有被模型覆盖，就能直接点击按钮，也能从空白处起手滚动列表。
+
+- **活动页**　让 3D 吉祥物探出抽奖卡片。点松鼠触发互动，点它旁边露出的「领取奖励」按钮照常领奖。
+- **不规则布局**　让商品模型跨越两张卡片，或让角色悬浮在信息流上。模型轮廓外的入口仍可点击，无需为每个姿势手绘热区。
+
+### 点击穿透 · Touch Pass-Through
+
+![每栏先点松鼠脸部，再点模型框内的空白，文字为两次点击的接收方](docs/squirrel/hit.png)
+
+| `hitMode` | ① 点松鼠脸部 | ② 点左上角空白 | 适用场景 |
+| --- | --- | --- | --- |
+| **`SpatialHitMode.mesh`（默认）** | 模型响应 | **底层页面响应** | 可互动的活动吉祥物 |
+| `SpatialHitMode.bounds` | 模型响应 | 组件接收，回调得到 `null` | 整块可点的商品预览 |
+| `SpatialHitMode.none` | 底层页面响应 | 底层页面响应 | 纯装饰动画 |
+
+[查看活动页 Stack 示例](docs/squirrel.md#campaign) · [对比点击和拖动](docs/squirrel.md#gesture)
+
+**Experimental Flutter package.**
 
 [**甲虫松鼠功能图鉴 · 25 组 Flutter 渲染对照图**](docs/squirrel.md)　按画面选择中英文术语、Dart 参数和调用示例。截图来自 iOS 模拟器。
 
@@ -17,15 +36,21 @@ Interactive 3D overlays for Flutter on iOS and Android. **Experimental Flutter p
 
 ## 在自己的 App 里使用
 
-将组件目录放到业务项目的 `packages/flutter_spatial/`。只需保留 `lib/`、`pubspec.yaml` 和 `LICENSE`。把自己的 GLB 放到业务项目的 `assets/pet.glb`。将下面的条目合并进已有的 `pubspec.yaml`，然后执行 `flutter pub get`。
+从 GitHub 安装当前开发版（默认分支）：
+
+```sh
+flutter pub add "flutter_3d_widget:{git: https://github.com/bugeng777/flutter_spatial.git}"
+```
+
+发布到 pub.dev 后也可按包名安装。
+
+```sh
+flutter pub add flutter_3d_widget
+```
+
+将自己的 GLB 放到应用的 `assets/pet.glb`，在 `pubspec.yaml` 已有的 `flutter` 节点中声明资源。示例松鼠可从 [squirrel.glb](https://github.com/bugeng777/flutter_spatial/blob/main/example/assets/squirrel.glb) 获取。
 
 ```yaml
-dependencies:
-  flutter:
-    sdk: flutter
-  flutter_spatial:
-    path: packages/flutter_spatial
-
 flutter:
   assets:
     - assets/pet.glb
@@ -33,7 +58,7 @@ flutter:
 
 ```dart
 import 'package:flutter/widgets.dart';
-import 'package:flutter_spatial/flutter_spatial.dart';
+import 'package:flutter_3d_widget/flutter_3d_widget.dart';
 
 class Pet extends StatelessWidget {
   const Pet({super.key});
@@ -75,12 +100,6 @@ SpatialModel.asset(
 - **异常** 加载中和失败时默认留空，推荐设置 `errorBuilder` 处理资源缺失、GLB 不受支持和动画名错误。加载完成前自定义占位控件的点击行为由业务方决定。
 - **复用** 需要多处展示相同模型时，在页面加载阶段调用一次 `await SpatialMesh.loadAsset('assets/pet.glb')`，多个 `SpatialView(mesh: mesh)` 可以共享结果。组件不建立全局缓存。
 
-### 点击穿透 · Hit Testing
-
-![每栏依次点击脸部和左上角空白，标注实际接收方](docs/squirrel/hit.png)
-
-先点 ① 松鼠脸部，再点 ② 方框内的空白处。默认 `SpatialHitMode.mesh` 让第二次点击传到底层。`bounds` 接住两次点击，第二次回调返回 `null`。`none` 让两次点击都传到底层。如果只想禁止拖动，设置 `gesturesEnabled: false` 并保留 `mesh`。
-
 ### 网格地面阴影 · Planar Projected Shadow
 
 ![地面阴影关闭、默认椭圆与轮廓投影的对照](docs/squirrel/shadow.png)
@@ -107,7 +126,7 @@ SpatialModel.asset(
 
 ```dart
 import 'package:flutter/material.dart';
-import 'package:flutter_spatial/flutter_spatial.dart';
+import 'package:flutter_3d_widget/flutter_3d_widget.dart';
 
 class ModelOverlay extends StatefulWidget {
   const ModelOverlay(this.mesh, {super.key});

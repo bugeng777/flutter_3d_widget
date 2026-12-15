@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_spatial/flutter_spatial.dart';
+import 'package:flutter_3d_widget/flutter_3d_widget.dart';
 
 void main() => runApp(
   MaterialApp(

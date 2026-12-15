@@ -1,5 +1,5 @@
 import 'dart:ui';
-import 'package:flutter_spatial/flutter_spatial.dart';
+import 'package:flutter_3d_widget/flutter_3d_widget.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

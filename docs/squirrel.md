@@ -1,4 +1,4 @@
-# 甲虫松鼠 · Flutter Spatial 功能图鉴
+# 甲虫松鼠 · Flutter 3D Widget 功能图鉴
 
 先看图选效果，再看图下的 Dart 参数。图片来自 iPhone 18 Pro 模拟器上实际运行的 Flutter 组件，使用同一个 [松鼠 GLB](../example/assets/squirrel.glb)。每组从左到右对照，图中的数值是演示值。组件默认值另行标明。
 
@@ -6,7 +6,8 @@
 
 | 想实现的效果 | 从哪里改 |
 | --- | --- |
-| 只让松鼠挡住点击，空白处仍能滚动 | [命中测试与事件穿透](#touch) · `hitMode` |
+| 吉祥物叠在领奖按钮上，空白处仍能点击、滚动 | [活动页示例](#campaign) · [点击穿透](#touch) |
+| 切换模型轮廓、整块方框和纯装饰模式 | [命中测试与事件穿透](#touch) · `hitMode` |
 | 能点松鼠，禁止拖动和缩放 | [手势控制](#gesture) · `gesturesEnabled` |
 | 做成扁平贴纸，或换一套衣服颜色 | [着色与材质](#material) · `lightingEnabled`、`colors` |
 | 关闭阴影、只留脚底阴影、投出尾巴轮廓 | [地面阴影](#shadows) · `shadowEnabled`、`shadowMode` |
@@ -22,7 +23,7 @@
 
 ```dart
 import 'package:flutter/material.dart';
-import 'package:flutter_spatial/flutter_spatial.dart';
+import 'package:flutter_3d_widget/flutter_3d_widget.dart';
 
 const base = SpatialScene(
   id: 'squirrel', yaw: -12, pitch: 4, zoom: .94,
@@ -58,6 +59,8 @@ class Squirrel extends StatelessWidget {
 <a id="touch"></a>
 ## 透明背景与命中测试
 
+**点击穿透 · Touch Pass-Through**　默认的 `SpatialHitMode.mesh` 根据按下那一刻的投影三角形判断是否命中。点到松鼠可以互动，从松鼠旁边的空白处起手可以滚动下层列表。即使模型随后转过来盖住手指，这次手势仍由原来的接收方处理。
+
 **透明合成 · Alpha Compositing**　松鼠背后的杏色和深蓝色来自下层 Flutter 控件。组件本身有透明背景，无需额外开启透明模式。
 
 ![同一个透明组件叠在浅色和深色背景上](squirrel/backdrop.png)
@@ -84,6 +87,41 @@ SpatialModel.asset(
   },
 )
 ```
+
+<a id="campaign"></a>
+### 活动页示例 · 让吉祥物和领奖按钮共用一块区域
+
+用 `Stack` 先放奖励按钮，再用 `Positioned.fill` 把松鼠铺在上层。**整个按钮都位于模型组件的矩形范围内**。点左下角露出的按钮触发 `onClaim`，点松鼠触发 `onPetTap`。沿用上面的 Material 和 Flutter 3D Widget 导入。
+
+```dart
+Widget campaignBanner(VoidCallback onClaim, VoidCallback onPetTap) {
+  return SizedBox.square(
+    dimension: 300,
+    child: Stack(
+      children: [
+        Positioned(
+          left: 8, bottom: 8,
+          child: FilledButton(onPressed: onClaim, child: const Text('领取奖励')),
+        ),
+        Positioned.fill(
+          child: SpatialModel.asset(
+            'assets/squirrel.glb',
+            scene: const SpatialScene(yaw: -12, zoom: .78),
+            hitMode: SpatialHitMode.mesh, // 默认值，可省略
+            onTap: (_) => onPetTap(),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+```
+
+**用于特殊布局时，注意三个细节。**
+
+- 角色跨卡片或悬浮在列表上时，把两层放进同一个足够大的 `Stack`。在模型旁边可从空白处起手滑动列表。避免额外叠一层拦截触摸的全屏手势控件。
+- 地面阴影、隐藏面和完全透明的面不拦截触摸。半透明面仍可命中。判定按网格几何进行，暂不读取贴图逐像素的透明度。
+- 如果动画、旋转或缩放可能挡住关键按钮，给按钮预留空间或把按钮放到最上层。纯装饰模型可直接用 `SpatialHitMode.none`。只关掉 `gesturesEnabled` 仍会保留模型点按。
 
 <a id="gesture"></a>
 ### 拖动旋转与双指缩放 · Orbit and Pinch Zoom

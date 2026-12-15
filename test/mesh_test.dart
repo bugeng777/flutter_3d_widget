@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
-import 'package:flutter_spatial/mesh.dart';
+import 'package:flutter_3d_widget/mesh.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 ByteData fixture({

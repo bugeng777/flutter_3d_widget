@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:ui' show FrameTiming;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_spatial/flutter_spatial.dart';
+import 'package:flutter_3d_widget/flutter_3d_widget.dart';
 
 enum DemoModel {
   squirrel('甲虫松鼠', 'squirrel'),
