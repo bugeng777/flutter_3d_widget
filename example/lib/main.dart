@@ -8,17 +8,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_spatial/flutter_spatial.dart';
 import 'controls.dart';
 import 'debug_tools.dart';
+import 'gallery.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final model = SpatialMesh(await rootBundle.load('assets/orbit.glb'));
-  final initial = SpatialScene.fromJson(
-    jsonDecode(await rootBundle.loadString('assets/orbit.json')),
-  );
   runApp(
     MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: Playground(model, initial: initial),
+      home: ModelGallery(
+        builder: (asset) => Playground(asset.mesh, initial: asset.scene),
+      ),
     ),
   );
 }
@@ -39,7 +38,41 @@ class PlaygroundState extends State<Playground> {
   late SpatialScene scene = widget.initial;
   double get yaw => scene.yaw;
   int tab = 0;
-  String material = 'shell';
+  bool get squirrel => widget.initial.id == 'squirrel';
+  bool get character => squirrel || widget.initial.id.startsWith('pelican');
+  bool performance = false;
+  bool lighting = true, shadow = true, limit = false, passthrough = false;
+  bool get panelOpen => expanded || performance;
+  bool get playing => scene.animation != 'none' && !scene.paused;
+  String get defaultMaterial {
+    final name = squirrel
+        ? 'Shell'
+        : character
+        ? 'Ivory'
+        : 'shell';
+    return materials.containsKey(name) ? name : materials.keys.first;
+  }
+
+  late String material = defaultMaterial;
+  void toggleMotion() {
+    if (scene.animation == 'none') {
+      update(
+        scene.copyWith(
+          animation: widget.initial.animation,
+          paused: false,
+          progress: 0,
+        ),
+      );
+    } else {
+      update(
+        scene.copyWith(
+          paused: !scene.paused,
+          progress: view.currentState?.clock.value ?? scene.progress,
+        ),
+      );
+    }
+  }
+
   SpatialHit? selected;
   late final materials = {for (final f in widget.model.triangles) f.$5: f.$4};
   final view = GlobalKey<SpatialViewState>();
@@ -64,6 +97,11 @@ class PlaygroundState extends State<Playground> {
   @override
   void initState() {
     super.initState();
+    if (character) {
+      expanded = false;
+      studio = true;
+      tab = 2;
+    }
     tools.attach();
   }
 
@@ -94,6 +132,46 @@ class PlaygroundState extends State<Playground> {
     }
   }
 
+  Widget option(
+    IconData icon,
+    String title,
+    String note,
+    bool value,
+    ValueChanged<bool> change,
+  ) => Padding(
+    padding: const EdgeInsets.only(bottom: 6),
+    child: Material(
+      color: const Color(0xff1b2d41),
+      borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
+      child: SwitchListTile(
+        dense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+        secondary: Icon(
+          icon,
+          color: value ? const Color(0xff85e7ca) : Colors.white54,
+          size: 21,
+        ),
+        title: Text(
+          title,
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w600,
+            fontSize: 14,
+          ),
+        ),
+        subtitle: Text(
+          note,
+          style: const TextStyle(color: Color(0xffb5c9d9), fontSize: 12),
+        ),
+        activeTrackColor: const Color(0xff85e7ca),
+        activeThumbColor: ink,
+        value: value,
+        onChanged: (v) => setState(() => change(v)),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
     value: SystemUiOverlayStyle.light,
@@ -109,9 +187,15 @@ class PlaygroundState extends State<Playground> {
                   padding: const EdgeInsets.fromLTRB(18, 2, 8, 0),
                   child: Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          'Orbit',
+                          squirrel
+                              ? '甲虫松鼠'
+                              : character
+                              ? '鹈鹕电台'
+                              : 'Orbit',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 20,
                             color: Colors.white,
@@ -152,8 +236,10 @@ class PlaygroundState extends State<Playground> {
                       TextButton(
                         onPressed: () => setState(() {
                           scene = widget.initial;
+                          lighting = shadow = true;
+                          limit = passthrough = false;
                           selected = null;
-                          material = "shell";
+                          material = defaultMaterial;
                         }),
                         child: const Text(
                           '重置',
@@ -163,6 +249,36 @@ class PlaygroundState extends State<Playground> {
                     ],
                   ),
                 ),
+                if (character)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    child: Row(
+                      children: [
+                        Text(
+                          '${widget.model.triangles.length} 三角面',
+                          style: const TextStyle(
+                            color: Color(0xffb5c9d9),
+                            fontSize: 12,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        FrameRate(playing: playing, view: view),
+                        const Spacer(),
+                        TextButton.icon(
+                          style: TextButton.styleFrom(
+                            foregroundColor: const Color(0xff85e7ca),
+                            padding: EdgeInsets.zero,
+                          ),
+                          onPressed: toggleMotion,
+                          icon: Icon(
+                            playing ? Icons.pause_circle : Icons.play_circle,
+                            size: 20,
+                          ),
+                          label: Text(playing ? '暂停动作' : '播放动作'),
+                        ),
+                      ],
+                    ),
+                  ),
                 Expanded(
                   child: Stack(
                     alignment: Alignment.center,
@@ -216,14 +332,20 @@ class PlaygroundState extends State<Playground> {
                           ),
                         ),
                       FractionallySizedBox(
-                        widthFactor: .96,
-                        heightFactor: .93,
+                        widthFactor: character ? 1 : .96,
+                        heightFactor: character ? 1 : .93,
                         child: Center(
                           child: AspectRatio(
                             aspectRatio: 1,
                             child: SpatialView(
                               key: view,
                               mesh: widget.model,
+                              lightingEnabled: lighting,
+                              shadowEnabled: shadow,
+                              maxFps: limit ? 30 : null,
+                              hitMode: passthrough
+                                  ? SpatialHitMode.none
+                                  : SpatialHitMode.mesh,
                               scene: scene,
                               onChanged: update,
                               onTap: (hit) => setState(() {
@@ -245,7 +367,11 @@ class PlaygroundState extends State<Playground> {
                     children: [
                       Expanded(
                         child: Text(
-                          '${selected?.node ?? "模型"} $taps  ·  列表 ${row ?? "—"}  ·  拖动旋转',
+                          passthrough
+                              ? '全部触摸穿透'
+                              : studio
+                              ? (selected?.node ?? '拖动旋转  ·  双指缩放')
+                              : '${selected?.node ?? "模型"} $taps  ·  列表 ${row ?? "—"}  ·  拖动旋转',
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: Color(0xffb5c9d9),
@@ -254,12 +380,35 @@ class PlaygroundState extends State<Playground> {
                         ),
                       ),
                       TextButton.icon(
-                        onPressed: () => setState(() => expanded = !expanded),
+                        onPressed: () => setState(() {
+                          expanded = false;
+                          performance = !performance;
+                        }),
+                        style: TextButton.styleFrom(
+                          foregroundColor: const Color(0xff85e7ca),
+                          backgroundColor: performance
+                              ? const Color(0xff204441)
+                              : null,
+                        ),
+                        icon: const Icon(Icons.speed, size: 18),
+                        label: Text(performance ? '收起性能' : '性能'),
+                      ),
+                      TextButton.icon(
+                        onPressed: () => setState(() {
+                          performance = false;
+                          expanded = !expanded;
+                        }),
                         icon: Icon(
                           expanded ? Icons.expand_more : Icons.tune,
                           size: 17,
                         ),
-                        label: Text(expanded ? '收起' : '调光'),
+                        label: Text(
+                          expanded
+                              ? '收起'
+                              : character
+                              ? '调试面板'
+                              : '调光',
+                        ),
                         style: TextButton.styleFrom(
                           foregroundColor: const Color(0xff85e7ca),
                         ),
@@ -334,7 +483,45 @@ class PlaygroundState extends State<Playground> {
                   ),
               ],
             );
-            final panel = tab != 0
+            final panel = performance
+                ? ListView(
+                    primary: false,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 4,
+                    ),
+                    children: [
+                      option(
+                        Icons.timelapse,
+                        '限制 30 帧',
+                        '减少动画重绘，动作时长不变',
+                        limit,
+                        (v) => limit = v,
+                      ),
+                      option(
+                        Icons.light_mode_outlined,
+                        '实时光照',
+                        '关闭后使用材质原色',
+                        lighting,
+                        (v) => lighting = v,
+                      ),
+                      option(
+                        Icons.blur_on,
+                        '地面投影',
+                        '关闭后跳过阴影模糊',
+                        shadow,
+                        (v) => shadow = v,
+                      ),
+                      option(
+                        Icons.touch_app_outlined,
+                        '全部触摸穿透',
+                        '停用模型点选、旋转与缩放',
+                        passthrough,
+                        (v) => passthrough = v,
+                      ),
+                    ],
+                  )
+                : tab != 0
                 ? SceneControls(
                     tab,
                     scene,
@@ -350,7 +537,7 @@ class PlaygroundState extends State<Playground> {
               return Row(
                 children: [
                   Expanded(child: preview),
-                  if (expanded)
+                  if (panelOpen)
                     SizedBox(width: area.maxWidth * .48, child: panel),
                 ],
               );
@@ -358,7 +545,7 @@ class PlaygroundState extends State<Playground> {
             return Column(
               children: [
                 Expanded(child: preview),
-                if (expanded)
+                if (panelOpen)
                   SizedBox(
                     height: math.min(300.0, area.maxHeight * .4),
                     child: panel,

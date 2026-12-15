@@ -2,13 +2,108 @@
 
 Interactive 3D overlays for Flutter on iOS and Android. **Experimental Flutter package.**
 
-Blender 生成的机器人 Orbit 悬浮在列表上。点头部增加点击次数，从胸口圆环中间点选或滑动列表。左右拖动身体可以转动机器人，转到侧面时圆孔被遮住，同一位置会命中模型，静止时无需动画循环。
+[**甲虫松鼠功能图鉴 · 25 组 Flutter 渲染对照图**](docs/squirrel.md)　按画面选择中英文术语、Dart 参数和调用示例。截图来自 iOS 模拟器。
+
+![从左到右为无光照、实时光照、外壳换色](docs/squirrel/overview.png)
+
+| 想要的效果 | 调用入口 | 对照图 |
+| --- | --- | --- |
+| 材质原色、半透明、换色 | `lightingEnabled`、`scene.colors`、`scene.hidden` | [着色与材质](docs/squirrel.md#material) |
+| 关闭阴影、椭圆阴影、网格投影 | `shadowEnabled`、`shadowMode` | [地面阴影](docs/squirrel.md#shadows) |
+| 点击穿透、关闭旋转缩放 | `hitMode`、`gesturesEnabled` | [命中测试](docs/squirrel.md#touch) |
+| 正交、透视、水平旋转、俯仰 | `scene.perspective`、`fov`、`yaw`、`pitch` | [镜头与构图](docs/squirrel.md#camera) |
+| 主光、补光、轮廓光、粗糙度 | `scene.lights` | [布光](docs/squirrel.md#light) · [表面](docs/squirrel.md#surface) |
+| 播放、暂停、变速、限帧 | `scene.animation`、`paused`、`speed`、`maxFps` | [动画](docs/squirrel.md#animation) · [限帧](docs/squirrel.md#fps) |
+
+## 在自己的 App 里使用
+
+将组件目录放到业务项目的 `packages/flutter_spatial/`。只需保留 `lib/`、`pubspec.yaml` 和 `LICENSE`。把自己的 GLB 放到业务项目的 `assets/pet.glb`。将下面的条目合并进已有的 `pubspec.yaml`，然后执行 `flutter pub get`。
+
+```yaml
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_spatial:
+    path: packages/flutter_spatial
+
+flutter:
+  assets:
+    - assets/pet.glb
+```
+
+```dart
+import 'package:flutter/widgets.dart';
+import 'package:flutter_spatial/flutter_spatial.dart';
+
+class Pet extends StatelessWidget {
+  const Pet({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      const SpatialModel.asset('assets/pet.glb');
+}
+```
+
+默认使用透明背景，自动适配模型尺寸，支持拖动旋转和双指缩放。空白区域的触摸会传到底层。组件只依赖 Flutter SDK，无需注册路由、初始化全局状态、声明系统权限或修改原生工程。模型由接入方提供。适用范围为平色三角网格和节点动画，不支持纹理或骨骼蒙皮。
+
+### 常用参数
+
+```dart
+SpatialModel.asset(
+  'assets/pet.glb',
+  size: 240,
+  scene: const SpatialScene(
+    yaw: -12, pitch: 4, zoom: 1,
+    animation: 'sway', speed: 1,
+  ),
+  maxFps: 30,
+  lightingEnabled: true,
+  shadowEnabled: false,
+  gesturesEnabled: true,
+  hitMode: SpatialHitMode.mesh,
+  onTap: (hit) => debugPrint(hit?.node),
+  placeholder: const SizedBox.shrink(),
+  errorBuilder: (context, error, stack) => const Text('模型加载失败'),
+)
+```
+
+- **来源** `SpatialModel.asset` 使用上层 `DefaultAssetBundle`，也可传 `bundle` 或提供资源的 `package` 名。对已获取的 `ByteData` 使用 `SpatialModel.memory(data)`。同一份数据在重建时保持实例不变，更新时替换实例。
+- **布局** `size` 默认 200 逻辑像素，受父组件约束。放入铺满屏幕的 Stack 时可用 `Positioned` 或 `Align` 定位。`normalize` 默认开启，按初始姿态等比居中。需要保留原坐标时传 `false`。
+- **动画与材质** 默认静止。支持 `spin`、`sway`、`float` 和 `clip:动作名`。使用仓库中的松鼠时将动画设为 `clip:Acorn`。可用 `scene.copyWith(colors: {'Shell': 0xff008577})` 修改具名材质。
+- **状态** 默认由组件保管手势产生的镜头状态。传入 `onChanged: (next) => setState(() => scene = next)` 后由父组件控制，记得同时传 `scene: scene`。业务参数变更不会重新解析模型。更换来源或归一化方式会重新加载。重试同一来源时可更换组件 Key。
+- **事件** `gesturesEnabled: false` 关闭旋转缩放，保留点按。`hitMode: SpatialHitMode.none` 让全部触摸穿透。仅包围盒命中时 `onTap` 可能得到 null。
+- **异常** 加载中和失败时默认留空，推荐设置 `errorBuilder` 处理资源缺失、GLB 不受支持和动画名错误。加载完成前自定义占位控件的点击行为由业务方决定。
+- **复用** 需要多处展示相同模型时，在页面加载阶段调用一次 `await SpatialMesh.loadAsset('assets/pet.glb')`，多个 `SpatialView(mesh: mesh)` 可以共享结果。组件不建立全局缓存。
+
+### 点击穿透 · Hit Testing
+
+![每栏依次点击脸部和左上角空白，标注实际接收方](docs/squirrel/hit.png)
+
+先点 ① 松鼠脸部，再点 ② 方框内的空白处。默认 `SpatialHitMode.mesh` 让第二次点击传到底层。`bounds` 接住两次点击，第二次回调返回 `null`。`none` 让两次点击都传到底层。如果只想禁止拖动，设置 `gesturesEnabled: false` 并保留 `mesh`。
+
+### 网格地面阴影 · Planar Projected Shadow
+
+![地面阴影关闭、默认椭圆与轮廓投影的对照](docs/squirrel/shadow.png)
+
+给 `SpatialModel` 或 `SpatialView` 设置 `shadowMode: SpatialShadowMode.projected` 和 `shadowEnabled: true`。可将后者绑定到开关，关闭时跳过阴影计算与绘制。推荐从 `SpatialScene(pitch: 18, zoom: .735, lights: SpatialLights(azimuth: -35, elevation: 62, shadow: .32))` 开始。正交视角下俯角为零时地面侧对镜头，阴影会缩成一条线。给低角度侧光留出足够的画面边距。
+
+阴影沿主光方向将当前姿势的三角面投射到初始最低点所在的水平面。所有灯型均按平行光方向近似，阴影边缘统一模糊。隐藏与全透明面不投影，其他面按实心处理。阴影不拦截触摸。仅支持地面投影，暂不支持模型自阴影。保留默认 `SpatialShadowMode.blob` 可减少开销。
+
+## 示例应用
+
+在 example 目录执行 `flutter run -t lib/shadow_demo.dart` 可单独体验阴影开关和光源方位滑杆。
+
+示例默认播放甲虫松鼠抱橡果的动画。顶部可切换到鹈鹕轻量版、高模版或 Orbit。
+
+![甲虫松鼠](models/Acorn.gif)
+
+切换到 Orbit，机器人悬浮在列表上。点头部增加点击次数，从胸口圆环中间点选或滑动列表。左右拖动身体可以转动机器人，转到侧面时圆孔被遮住，同一位置会命中模型，静止时无需动画循环。
 
 ![Orbit on the iOS simulator](docs/orbit-scene.png)
 
-## 可复用组件
+## 已解析网格与受控视图
 
-在加载阶段用 `SpatialMesh(await rootBundle.load('assets/orbit.glb'))` 读入模型，在多个视图间复用该实例。其他尺寸的 GLB 可传 `normalize: true`。将下方模型叠在 Stack 的列表上层，使用 State 保存场景。
+在加载阶段用 `await SpatialMesh.loadAsset('assets/orbit.glb', normalize: false)` 读入模型，在多个视图间复用该实例。将下方模型叠在 Stack 的列表上层，使用 State 保存场景。
 
 ```dart
 import 'package:flutter/material.dart';
@@ -39,12 +134,25 @@ class _ModelOverlayState extends State<ModelOverlay> {
 - **镜头** 支持正交和透视、水平与俯仰旋转、双指缩放和视场角。按实际组件尺寸裁剪。
 - **动作** 支持自转、悬浮、摇摆和从 Blender 导出的 Wave 节点动画。可调整速度、暂停、定格和继续播放。停播或应用进入后台时停止动画时钟。
 - **材质** 点击可见部件选择材质，也能在下拉列表中选。相同材质的零件会一起变化。可设置颜色、透明度、隐藏或还原。
-- **场景** 右上角大括号打开 [JSON 编辑器](docs/scene.md)。可只提交变化，或恢复完整场景。示例启动时读取 [orbit.json](example/assets/orbit.json)。[调试命令](docs/cli.md) 支持读取、增量调整、替换、透明 PNG 截图、命中查询及性能采样。
+- **场景** 右上角大括号打开 [JSON 编辑器](docs/scene.md)。可只提交变化，或恢复完整场景。切换到 Orbit 时读取 [orbit.json](example/assets/orbit.json)。[调试命令](docs/cli.md) 支持读取、增量调整、替换、透明 PNG 截图、命中查询及性能采样。
 - **点击** SpatialHitMode.mesh 为默认值，按绘制顺序拾取节点与材质。bounds 拦截整个方形，none 允许全部穿透。完全透明和隐藏的面跳过拾取。
+
+## 渲染开关
+
+点示例底部的「性能」单独调整以下参数。它们属于 `SpatialView` 的运行选项，场景 JSON 不受影响。
+
+| 参数 | 默认值 | 效果 |
+| --- | --- | --- |
+| `maxFps` | `null` | 设为 30 可减少自动动画的投影和绘制次数。动画时钟仍随屏幕刷新，手势和场景编辑可立即更新。 |
+| `lightingEnabled` | `true` | 关闭后跳过法线和逐面光照计算，保留材质颜色与透明度。 |
+| `shadowEnabled` | `true` | 关闭后跳过地面模糊阴影。 |
+| `hitMode` | `SpatialHitMode.mesh` | 设为 `SpatialHitMode.none` 让所有触摸透传。开启拾取时也只在首次查询当前投影时构造索引。 |
+
+展示静态角色时，可用 `scene.copyWith(paused: true, progress: 0.25)` 停在动作的四分之一处。[限帧对照图](docs/squirrel.md#fps)展示了三种采样频率。示例的 FPS 统计每秒模型重投影次数，包含手势与镜头变更。光照、阴影或材质颜色变化可复用静态投影。
 
 ## Lighting / 实时布光
 
-在 Orbit 示例中切换柔光棚、暖阳、霓虹、追光，左右旋转模型观察受光面。右上角可切换纯色背景、复制完整场景 JSON 或重置场景。收起面板会保留本次参数，重启应用恢复默认值。
+[用松鼠对比光源类型](docs/squirrel.md#light)，或在 Orbit 示例中切换柔光棚、暖阳、霓虹、追光，左右旋转模型观察受光面。右上角可切换纯色背景、复制完整场景 JSON 或重置场景。收起面板会保留本次参数，重启应用恢复默认值。
 
 | 分组 | 可调参数 |
 | --- | --- |
@@ -55,7 +163,7 @@ class _ModelOverlayState extends State<ModelOverlay> {
 
 [SpatialLights](lib/lighting.dart) 使用相机坐标，X 向右、Y 向上、Z 朝观察者。方位角与仰角使用度，局部灯位置以模型预览中心为原点，距离以模型单位表示。颜色导出为 ARGB 整数。投影不变时复用三角形位置与深度顺序，仅重新计算颜色。
 
-这是 CPU 逐面着色的风格化预览。面光用四点采样，色温用冷暖插值，接触阴影用模糊椭圆，不计算物体间投影、光线反弹或真实光度。透明区域和阴影均允许下层列表接收触摸。
+这是 CPU 逐面着色的风格化预览。面光用四点采样，色温用冷暖插值，默认接触阴影用模糊椭圆，不计算物体间投影、光线反弹或真实光度。透明区域和阴影均允许下层列表接收触摸。
 
 ## Try it / 运行示例
 
@@ -85,7 +193,7 @@ flutter test -d <simulator-id> integration_test/orbit_test.dart
 flutter run -d <simulator-id>
 ```
 
-在仓库根目录运行 `blender -b --factory-startup --python-exit-code 1 -P tool/robot.py` 可重新生成 [Orbit](example/assets/orbit.glb)。模型使用 Blender 5.2.1 生成，脚本会覆盖该示例资产。
+在仓库根目录运行 `blender -b --factory-startup --python-exit-code 1 -P tool/robot.py` 可重新生成 [Orbit](example/assets/orbit.glb)。将脚本换成 `tool/squirrel.py` 或 `tool/pelican.py` 可生成对应的 GLB 和 models 目录中的可编辑 Blender 工程。模型使用 Blender 5.2.1 生成，脚本会覆盖对应的示例资产。
 
 ## How it works / 实现
 

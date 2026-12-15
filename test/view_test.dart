@@ -75,4 +75,71 @@ void main() {
       });
     }
   });
+
+  testWidgets(
+    'capped sampling preserves time and accepts immediate camera edits',
+    (tester) async {
+      final key = GlobalKey<SpatialViewState>();
+      Widget model(int? fps, {double yaw = 0}) => SpatialView(
+        key: key,
+        mesh: mesh,
+        maxFps: fps,
+        scene: SpatialScene(animation: 'spin', yaw: yaw),
+      );
+      await tester.pumpWidget(model(30));
+      await tester.pump();
+      final view = key.currentState!;
+      final before = view.projectionCount;
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 10));
+      }
+      expect(view.projectionCount - before, 6);
+      expect(view.clock.value, closeTo(.05, .00001));
+      await tester.pumpWidget(model(30, yaw: 20));
+      expect(view.projectionCount - before, 7);
+      await tester.pumpWidget(model(null, yaw: 20));
+      final full = view.projectionCount;
+      await tester.pump(const Duration(milliseconds: 10));
+      await tester.pump(const Duration(milliseconds: 10));
+      expect(view.projectionCount - full, 2);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'lighting and shadow can change independently without reprojection or lost hits',
+    (tester) async {
+      final key = GlobalKey<SpatialViewState>();
+      CustomPainter? previous;
+      for (final flags in [
+        (true, true),
+        (false, true),
+        (false, false),
+        (true, false),
+      ]) {
+        await tester.pumpWidget(
+          Center(
+            child: SizedBox.square(
+              dimension: 320,
+              child: SpatialView(
+                key: key,
+                mesh: mesh,
+                lightingEnabled: flags.$1,
+                shadowEnabled: flags.$2,
+                frameKey: const ValueKey('model'),
+              ),
+            ),
+          ),
+        );
+        final painter = tester
+            .widget<CustomPaint>(find.byKey(const ValueKey('model')))
+            .painter!;
+        if (previous != null) expect(painter.shouldRepaint(previous), isTrue);
+        previous = painter;
+        expect(key.currentState!.projectionCount, 1);
+        expect(key.currentState!.pick(const Offset(160, 85))?.node, 'Visor');
+        expect(key.currentState!.pick(const Offset(5, 5)), isNull);
+      }
+    },
+  );
 }

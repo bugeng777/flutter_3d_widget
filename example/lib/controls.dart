@@ -124,7 +124,13 @@ class SceneControls extends StatelessWidget {
                 'float': '悬浮',
                 'sway': '摇摆',
                 for (final clip in clips.keys)
-                  'clip:$clip': clip == 'Wave' ? '挥手' : clip,
+                  'clip:$clip': clip == 'Wave'
+                      ? '挥手'
+                      : clip == 'Ride'
+                      ? '骑行'
+                      : clip == 'Acorn'
+                      ? '松鼠'
+                      : clip,
               },
               s.animation,
               (v) =>

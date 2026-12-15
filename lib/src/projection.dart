@@ -6,43 +6,24 @@ import '../lighting.dart';
 import '../mesh.dart';
 import '../scene.dart';
 
-typedef SpatialHit = ({String node, String material});
+/// A cheap oval or a directional silhouette on the horizontal ground plane.
+enum SpatialShadowMode { blob, projected }
 
-class _Face {
-  const _Face(
-    this.depth,
-    this.i,
-    this.j,
-    this.k,
-    this.color,
-    this.material,
-    this.node,
-    this.x,
-    this.y,
-    this.z,
-    this.nx,
-    this.ny,
-    this.nz,
-    this.emissive,
-  );
-  final int i, j, k;
-  final String material, node;
-  final Color color;
-  final double depth, x, y, z, nx, ny, nz;
-  final bool emissive;
-}
+typedef SpatialHit = ({String node, String material});
 
 /// Screen-space geometry shared by painting and picking. Each horizontal
 /// band holds a subset of faces in the same back-to-front order as painting.
 class Projection {
   static const bands = 32;
-  final rows = List.generate(bands, (_) => <int>[]);
-  final faces = <_Face>[];
+  late final rows = _indexRows();
+  final SpatialMesh mesh;
+  late final Float64List _world;
+  final faces = <int>[];
   final double side, scale, baseline;
   late final Float32List positions;
   int band(double y) => (y * bands / side).floor().clamp(0, bands - 1);
   Projection(
-    SpatialMesh mesh,
+    this.mesh,
     SpatialScene scene,
     this.side,
     double yaw,
@@ -54,75 +35,112 @@ class Projection {
     final tilt = scene.pitch * math.pi / 180;
     final cp = math.cos(tilt), sp = math.sin(tilt);
     final focal = side * .5 * scene.zoom / math.tan(scene.fov * math.pi / 360);
-    final xy = <Offset>[], xyz = <(double, double, double)>[];
     final clip = scene.clip;
     final points = clip == null
         ? mesh.points
         : mesh.pose(clip, progress * mesh.clips[clip]!);
+    // Keep screen positions in double precision until culling is complete.
+    // Flat buffers avoid an Offset, a record and a face object per frame.
+    final xy = Float64List(points.length * 2);
+    final world = _world = Float64List(points.length * 3);
+    int u = 0, v = 0;
     for (final (x, y, z) in points) {
       final a = x * c + z * s,
           d = z * c - x * s,
           b = (y - .4) * cp - d * sp,
           h = (y - .4) * sp + d * cp;
-      xyz.add((a, b, h));
+      world[u++] = a;
+      world[u++] = b;
+      world[u++] = h;
       final ratio = scene.perspective ? focal / math.max(.01, 7.7 - h) : scale;
-      xy.add(Offset(side / 2 + a * ratio, baseline - b * ratio));
+      xy[v++] = side / 2 + a * ratio;
+      xy[v++] = baseline - b * ratio;
     }
-    for (final (i, j, k, color, material, node) in mesh.triangles) {
-      if (scene.hidden.contains(material)) continue;
-      final a = xy[i], b = xy[j], d = xy[k];
-      if ((b.dx - a.dx) * (d.dy - a.dy) >= (d.dx - a.dx) * (b.dy - a.dy)) {
+    final triangles = mesh.triangles;
+    final depth = Float64List(triangles.length);
+    for (int n = 0; n < triangles.length; n++) {
+      final (i, j, k, _, material, _) = triangles[n];
+      if (scene.hidden.isNotEmpty && scene.hidden.contains(material)) continue;
+      final a = i * 2, b = j * 2, d = k * 2;
+      if ((xy[b] - xy[a]) * (xy[d + 1] - xy[a + 1]) >=
+          (xy[d] - xy[a]) * (xy[b + 1] - xy[a + 1])) {
         continue;
       }
-      final (x, y, z) = xyz[i];
-      final (x2, y2, z2) = xyz[j];
-      final (x3, y3, z3) = xyz[k];
+      final z = world[i * 3 + 2], z2 = world[j * 3 + 2], z3 = world[k * 3 + 2];
       if (scene.perspective && (z >= 7.69 || z2 >= 7.69 || z3 >= 7.69)) {
         continue;
       }
-      final nx = (y2 - y) * (z3 - z) - (z2 - z) * (y3 - y);
-      final ny = (z2 - z) * (x3 - x) - (x2 - x) * (z3 - z);
-      final nz = (x2 - x) * (y3 - y) - (y2 - y) * (x3 - x);
-      final norm = math.sqrt(nx * nx + ny * ny + nz * nz);
-      if (norm < 1e-12) continue;
-      faces.add(
-        _Face(
-          z + z2 + z3,
-          i,
-          j,
-          k,
-          color,
-          material,
-          node,
-          (x + x2 + x3) / 3,
-          (y + y2 + y3) / 3,
-          (z + z2 + z3) / 3,
-          nx / norm,
-          ny / norm,
-          nz / norm,
-          mesh.emitters.contains(material),
-        ),
-      );
+      depth[n] = z + z2 + z3;
+      faces.add(n);
     }
-    faces.sort((a, b) => a.depth.compareTo(b.depth));
+    faces.sort((a, b) => depth[a].compareTo(depth[b]));
     positions = Float32List(faces.length * 6);
-    var index = 0;
-    void vertex(Offset p) {
-      positions[index++] = p.dx;
-      positions[index++] = p.dy;
+    int index = 0;
+    for (final n in faces) {
+      final (i, j, k, _, _, _) = triangles[n];
+      positions[index++] = xy[i * 2];
+      positions[index++] = xy[i * 2 + 1];
+      positions[index++] = xy[j * 2];
+      positions[index++] = xy[j * 2 + 1];
+      positions[index++] = xy[k * 2];
+      positions[index++] = xy[k * 2 + 1];
     }
+  }
 
+  /// Project every opaque caster along the key direction onto the bind-pose
+  /// floor. Camera-space ground normal is (0, cos(pitch), sin(pitch)).
+  /// Camera back faces can cast shadows too, so use the original triangles.
+  Float32List groundShadow(SpatialScene scene, SpatialLighting light) {
+    final tilt = scene.pitch * math.pi / 180;
+    final cp = math.cos(tilt), sp = math.sin(tilt);
+    final incidence = cp * light.dy + sp * light.dz;
+    if (incidence <= 1e-5 || light.lights.power == 0) return Float32List(0);
+    final focal = side * .5 * scene.zoom / math.tan(scene.fov * math.pi / 360);
+    final floor = mesh.groundY - .4;
+    final shift = (side * .5 - baseline) / scale;
+    final xy = Float32List(_world.length ~/ 3 * 2);
+    for (int i = 0, j = 0; i < _world.length; i += 3, j += 2) {
+      final x = _world[i], y = _world[i + 1], z = _world[i + 2];
+      final distance = (cp * y + sp * z + shift - floor) / incidence;
+      final sx = x - distance * light.dx;
+      final sy = y + shift * cp - distance * light.dy;
+      final sz = z + shift * sp - distance * light.dz;
+      final ratio = scene.perspective ? focal / math.max(.01, 7.7 - sz) : scale;
+      xy[j] = side * .5 + sx * ratio;
+      xy[j + 1] = side * .5 - sy * ratio;
+    }
+    final mask = Float32List(mesh.triangles.length * 6);
+    int n = 0;
+    for (final (i, j, k, color, material, _) in mesh.triangles) {
+      if (scene.hidden.contains(material) ||
+          (scene.colors[material] ?? color.toARGB32()) >>> 24 == 0) {
+        continue;
+      }
+      final a = i * 2, b = j * 2, c = k * 2;
+      mask[n++] = xy[a];
+      mask[n++] = xy[a + 1];
+      mask[n++] = xy[b];
+      mask[n++] = xy[b + 1];
+      mask[n++] = xy[c];
+      mask[n++] = xy[c + 1];
+    }
+    return Float32List.sublistView(mask, 0, n);
+  }
+
+  // Most animation frames are never queried. Index only on the first hit
+  // test, using exactly the rounded positions that the canvas receives.
+  List<List<int>> _indexRows() {
+    final result = List.generate(bands, (_) => <int>[]);
     for (int n = 0; n < faces.length; n++) {
-      final f = faces[n], a = xy[f.i], b = xy[f.j], d = xy[f.k];
-      vertex(a);
-      vertex(b);
-      vertex(d);
-      final lo = band(math.min(a.dy, math.min(b.dy, d.dy)));
-      final hi = band(math.max(a.dy, math.max(b.dy, d.dy)));
+      final i = n * 6;
+      final a = positions[i + 1], b = positions[i + 3], c = positions[i + 5];
+      final lo = band(math.min(a, math.min(b, c)));
+      final hi = band(math.max(a, math.max(b, c)));
       for (int r = lo; r <= hi; r++) {
-        rows[r].add(n);
+        result[r].add(n);
       }
     }
+    return result;
   }
 
   SpatialHit? pick(Offset p, SpatialScene scene) {
@@ -136,44 +154,69 @@ class Projection {
       if (!inside(a, a + 2) || !inside(a + 2, a + 4) || !inside(a + 4, a)) {
         continue;
       }
-      final f = faces[index];
-      if ((scene.colors[f.material] ?? f.color.toARGB32()) >>> 24 == 0) {
+      final (_, _, _, color, material, node) = mesh.triangles[faces[index]];
+      if ((scene.colors[material] ?? color.toARGB32()) >>> 24 == 0) {
         continue;
       }
-      return (node: f.node, material: f.material);
+      return (node: node, material: material);
     }
     return null;
   }
 }
 
 class SpatialPainter extends CustomPainter {
-  SpatialPainter(this.geometry, this.scene);
+  SpatialPainter(
+    this.geometry,
+    this.scene, {
+    required this.lightingEnabled,
+    required this.shadowEnabled,
+    required this.shadowMode,
+  });
+  final SpatialShadowMode shadowMode;
+  final bool lightingEnabled, shadowEnabled;
   final Projection geometry;
   final SpatialScene scene;
   @override
   void paint(Canvas canvas, Size size) {
     if (geometry.faces.isEmpty) return;
-    final settings = scene.lights, light = SpatialLighting(settings);
+    final settings = scene.lights;
+    late final light = SpatialLighting(settings);
     final side = geometry.side;
     final colors = Int32List(geometry.faces.length * 3);
     var index = 0;
     final values = scene.colors.map((k, v) => MapEntry(k, Color(v)));
     bool visible = false;
-    for (final f in geometry.faces) {
-      final base = values[f.material] ?? f.color;
-      final alpha = base.toARGB32() & 0xff000000;
+    final mesh = geometry.mesh, world = geometry._world;
+    for (final n in geometry.faces) {
+      final (a, b, c, color, material, _) = mesh.triangles[n];
+      final base = values.isEmpty ? color : values[material] ?? color;
+      var value = base.toARGB32();
+      final alpha = value & 0xff000000;
       if (alpha != 0) visible = true;
-      final rgb = light.shade(
-        base,
-        f.x,
-        f.y,
-        f.z,
-        f.nx,
-        f.ny,
-        f.nz,
-        emissive: f.emissive,
-      );
-      final value = alpha | (rgb & 0xffffff);
+      if (lightingEnabled && alpha != 0) {
+        final i = 3 * a, j = 3 * b, k = 3 * c;
+        final x = world[i], y = world[i + 1], z = world[i + 2];
+        final x2 = world[j], y2 = world[j + 1], z2 = world[j + 2];
+        final x3 = world[k], y3 = world[k + 1], z3 = world[k + 2];
+        final nx = (y2 - y) * (z3 - z) - (z2 - z) * (y3 - y);
+        final ny = (z2 - z) * (x3 - x) - (x2 - x) * (z3 - z);
+        final nz = (x2 - x) * (y3 - y) - (y2 - y) * (x3 - x);
+        final norm = math.sqrt(nx * nx + ny * ny + nz * nz);
+        if (norm > 0) {
+          final rgb = light.shade(
+            base,
+            (x + x2 + x3) / 3,
+            (y + y2 + y3) / 3,
+            (z + z2 + z3) / 3,
+            nx / norm,
+            ny / norm,
+            nz / norm,
+            emissive:
+                mesh.emitters.isNotEmpty && mesh.emitters.contains(material),
+          );
+          value = alpha | (rgb & 0xffffff);
+        }
+      }
       colors[index++] = value;
       colors[index++] = value;
       colors[index++] = value;
@@ -181,21 +224,48 @@ class SpatialPainter extends CustomPainter {
     if (!visible) return;
     canvas.save();
     canvas.clipRect(Offset.zero & size);
-    if (settings.shadow > 0) {
-      final bounds = Rect.fromCenter(
-        center: Offset(
-          side * (.5 - light.dx * .045),
-          side * .5 + geometry.scale * 2.48,
-        ),
-        width: geometry.scale * 2.6,
-        height: side * .045,
-      );
-      canvas.drawOval(
-        bounds,
-        Paint()
-          ..color = Colors.black.withValues(alpha: settings.shadow)
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, side * .019),
-      );
+    if (shadowEnabled && settings.shadow > 0) {
+      if (shadowMode == SpatialShadowMode.projected) {
+        final mask = geometry.groundShadow(scene, light);
+        if (mask.isNotEmpty) {
+          // Union opaque triangles first. Apply opacity and penumbra only
+          // once, otherwise deeper parts of the mesh darken the same pixel.
+          final sigma = side * .006;
+          canvas.saveLayer(
+            Offset.zero & size,
+            Paint()
+              ..color = Colors.black.withValues(alpha: settings.shadow)
+              ..imageFilter = ui.ImageFilter.blur(
+                sigmaX: sigma,
+                sigmaY: sigma,
+                tileMode: TileMode.decal,
+              ),
+          );
+          final shape = ui.Vertices.raw(ui.VertexMode.triangles, mask);
+          canvas.drawVertices(
+            shape,
+            BlendMode.srcOver,
+            Paint()..color = Colors.black,
+          );
+          shape.dispose();
+          canvas.restore();
+        }
+      } else {
+        final bounds = Rect.fromCenter(
+          center: Offset(
+            side * (.5 - light.dx * .045),
+            side * .5 + geometry.scale * 2.48,
+          ),
+          width: geometry.scale * 2.6,
+          height: side * .045,
+        );
+        canvas.drawOval(
+          bounds,
+          Paint()
+            ..color = Colors.black.withValues(alpha: settings.shadow)
+            ..maskFilter = MaskFilter.blur(BlurStyle.normal, side * .019),
+        );
+      }
     }
     final batch = ui.Vertices.raw(
       ui.VertexMode.triangles,
@@ -209,5 +279,9 @@ class SpatialPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(SpatialPainter oldDelegate) =>
-      oldDelegate.geometry != geometry || oldDelegate.scene != scene;
+      oldDelegate.geometry != geometry ||
+      oldDelegate.scene != scene ||
+      oldDelegate.lightingEnabled != lightingEnabled ||
+      oldDelegate.shadowEnabled != shadowEnabled ||
+      oldDelegate.shadowMode != shadowMode;
 }

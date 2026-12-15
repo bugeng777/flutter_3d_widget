@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show compute;
+import 'package:flutter/services.dart' show AssetBundle, rootBundle;
 import 'package:flutter/rendering.dart' show Color, Matrix4;
 
 typedef _Map = Map<String, dynamic>;
@@ -11,9 +13,29 @@ typedef _Map = Map<String, dynamic>;
 /// The last two fields of a triangle are material and node identifiers.
 /// See docs/mesh.md for supported features and limitations.
 class SpatialMesh {
+  /// Loads a GLB once. Keep the result to share it across views.
+  /// For assets provided by another package, pass its name as [package].
+  static Future<SpatialMesh> loadAsset(
+    String path, {
+    AssetBundle? bundle,
+    String? package,
+    bool normalize = true,
+  }) async {
+    final key = package == null ? path : 'packages/$package/$path';
+    return decode(await (bundle ?? rootBundle).load(key), normalize: normalize);
+  }
+
+  /// Decodes off the UI isolate on native platforms. The synchronous
+  /// constructor defaults to original coordinates for backwards compatibility.
+  static Future<SpatialMesh> decode(ByteData data, {bool normalize = true}) =>
+      compute(_decodeMesh, (data, normalize), debugLabel: 'SpatialMesh.decode');
+
   final points = <(double, double, double)>[];
   final triangles = <(int, int, int, Color, String, String)>[];
   final emitters = <String>{};
+
+  /// Lowest bind-pose vertex. Animated poses keep the same receiving plane.
+  late final double groundY = points.map((p) => p.$2).reduce(math.min);
 
   final _durations = <String, double>{};
   late final Map<String, double> clips = Map.unmodifiable(_durations);
@@ -506,3 +528,6 @@ class _Reader {
     }
   }
 }
+
+SpatialMesh _decodeMesh((ByteData, bool) input) =>
+    SpatialMesh(input.$1, normalize: input.$2);

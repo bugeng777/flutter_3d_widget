@@ -1,0 +1,12 @@
+.dart_tool/
+.idea/
+*.iml
+build/
+.DS_Store
+pubspec.lock
+.flutter-plugins-dependencies
+/example/
+/models/
+/tool/
+/docs/
+/test/

@@ -179,6 +179,7 @@ class SpatialLighting {
       final diffuse = nx * lx + ny * ly + nz * lz;
       if (diffuse <= 0 || weight <= 0) continue;
       direct += diffuse * weight;
+      if (l.shine == 0) continue;
       final h = (diffuse + nz) / math.sqrt(math.max(2 + 2 * lz, 1e-8));
       highlight += weight * math.pow(h.clamp(0.0, 1.0), gloss);
     }

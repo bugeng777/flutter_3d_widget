@@ -9,7 +9,7 @@ import '../scene.dart';
 import 'projection.dart';
 import 'region.dart';
 
-export 'projection.dart' show SpatialHit;
+export 'projection.dart' show SpatialHit, SpatialShadowMode;
 
 enum SpatialHitMode { mesh, bounds, none }
 
@@ -24,7 +24,24 @@ class SpatialView extends StatefulWidget {
     this.onTap,
     this.hitMode = SpatialHitMode.mesh,
     this.frameKey,
-  });
+    this.lightingEnabled = true,
+    this.shadowEnabled = true,
+    this.shadowMode = SpatialShadowMode.blob,
+    this.maxFps,
+  }) : assert(maxFps == null || maxFps > 0);
+
+  /// If disabled, draw material colors without computing normals or lighting.
+  final bool lightingEnabled;
+
+  /// Whether to draw the blurred ground shadow, independently of lighting.
+  final bool shadowEnabled;
+
+  /// Cap animation sampling only. Camera and scene edits remain immediate.
+  /// Null samples every vsync. The animation clock always runs at full speed.
+  final int? maxFps;
+
+  /// Projected mode uses the key direction. Use a positive camera pitch.
+  final SpatialShadowMode shadowMode;
   final SpatialMesh mesh;
   final SpatialScene scene;
   final ValueChanged<SpatialScene>? onChanged;
@@ -38,6 +55,21 @@ class SpatialView extends StatefulWidget {
 class SpatialViewState extends State<SpatialView>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final AnimationController clock = AnimationController(vsync: this);
+  final _sample = ValueNotifier<double>(0);
+  int _slot = -1;
+  void _tick() {
+    final fps = widget.maxFps;
+    final elapsed = clock.lastElapsedDuration;
+    if (fps != null && elapsed != null && clock.isAnimating) {
+      // Select time slots rather than skipping a fixed number of ticks.
+      // Allow half a millisecond for display timestamp rounding.
+      final slot = ((elapsed.inMicroseconds + 500) * fps) ~/ 1000000;
+      if (slot == _slot) return;
+      _slot = slot;
+    }
+    _sample.value = clock.value;
+  }
+
   Projection? _geometry;
   Object? _key;
   final _capture = GlobalKey();
@@ -53,12 +85,17 @@ class SpatialViewState extends State<SpatialView>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    clock.addListener(_tick);
     _sync();
   }
 
   @override
   void didUpdateWidget(SpatialView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.maxFps != widget.maxFps) {
+      _slot = -1;
+      _tick();
+    }
     final old = oldWidget.scene, now = widget.scene;
     if (old.animation != now.animation ||
         old.speed != now.speed ||
@@ -79,6 +116,7 @@ class SpatialViewState extends State<SpatialView>
 
   void _sync({bool reset = false}) {
     clock.stop();
+    _slot = -1;
     final scene = widget.scene;
     if (scene.animation == 'none') {
       clock.value = 0;
@@ -106,6 +144,7 @@ class SpatialViewState extends State<SpatialView>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     clock.dispose();
+    _sample.dispose();
     super.dispose();
   }
 
@@ -152,10 +191,10 @@ class SpatialViewState extends State<SpatialView>
         child: SizedBox.square(
           dimension: side,
           child: AnimatedBuilder(
-            animation: clock,
+            animation: _sample,
             builder: (context, _) {
               final s = widget.scene;
-              final phase = clock.value * 2 * math.pi;
+              final phase = _sample.value * 2 * math.pi;
               final angle =
                   s.yaw * math.pi / 180 +
                   switch (s.animation) {
@@ -175,7 +214,7 @@ class SpatialViewState extends State<SpatialView>
                 s.fov,
                 s.hidden,
                 s.clip,
-                s.clip == null ? 0.0 : clock.value,
+                s.clip == null ? 0.0 : _sample.value,
               );
               if (key != _key) {
                 final timer = Stopwatch()..start();
@@ -185,7 +224,7 @@ class SpatialViewState extends State<SpatialView>
                   side,
                   angle,
                   bob,
-                  clock.value,
+                  _sample.value,
                 );
                 _lastMicros = timer.elapsedMicroseconds;
                 _builds++;
@@ -214,7 +253,13 @@ class SpatialViewState extends State<SpatialView>
                     key: _capture,
                     child: CustomPaint(
                       key: widget.frameKey,
-                      painter: SpatialPainter(_geometry!, s),
+                      painter: SpatialPainter(
+                        _geometry!,
+                        s,
+                        lightingEnabled: widget.lightingEnabled,
+                        shadowEnabled: widget.shadowEnabled,
+                        shadowMode: widget.shadowMode,
+                      ),
                     ),
                   ),
                 ),
