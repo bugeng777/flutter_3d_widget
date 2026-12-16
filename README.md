@@ -186,6 +186,8 @@ class _ModelOverlayState extends State<ModelOverlay> {
 
 ## 渲染开关
 
+[渲染性能调研与 Fragment Shader 评估](https://github.com/bugeng777/flutter_3d_widget/blob/main/docs/render-performance.md) 记录了四个模型的 CPU 基准、点击穿透回归和真机验证计划。另见 [GPU 渲染路径与索引阴影实验](https://github.com/bugeng777/flutter_3d_widget/blob/main/docs/gpu-rendering.md)。
+
 点示例底部的「性能」单独调整以下参数。它们属于 `SpatialView` 的运行选项，场景 JSON 不受影响。
 
 | 参数 | 默认值 | 效果 |
@@ -262,6 +264,8 @@ SpatialHitRegion(
 [渲染组件](lib/src/view.dart) 使用 Flutter Canvas 和 CPU 几何计算，按三角形平均深度排序。显示和拾取共享同一投影，按水平分区减少每次触摸的候选面。局部交叠可能出现遮挡误差，未读取纹理像素透明度，未改变无障碍语义区域。支持的 [GLB 子集](docs/mesh.md) 包含节点 TRS 动画，未实现骨骼蒙皮和完整 PBR。
 
 ## Roadmap / 后续验证
+
+[开发排期与验收计划](https://github.com/bugeng777/flutter_3d_widget/blob/main/docs/roadmap.md) 包含 0.4.0 的任务拆分、双端性能验收和后续版本窗口。
 
 - 比较原生透明纹理和 Flutter 自绘的 GPU 成本、抗锯齿与遮挡精度。当前未引入 Filament。
 - 用真机发布构建验证高刷新率、内存和持续运行功耗。

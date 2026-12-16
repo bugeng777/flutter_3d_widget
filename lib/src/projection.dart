@@ -15,10 +15,11 @@ typedef SpatialHit = ({String node, String material});
 /// band holds a subset of faces in the same back-to-front order as painting.
 class Projection {
   static const bands = 32;
-  late final rows = _indexRows();
+  bool _queried = false;
+  late final _rows = _indexRows();
   final SpatialMesh mesh;
   late final Float64List _world;
-  final faces = <int>[];
+  late final List<int> faces;
   final double side, scale, baseline;
   late final Float32List positions;
   int band(double y) => (y * bands / side).floor().clamp(0, bands - 1);
@@ -57,6 +58,7 @@ class Projection {
       xy[v++] = baseline - b * ratio;
     }
     final triangles = mesh.triangles;
+    final visible = <int>[];
     final depth = Float64List(triangles.length);
     for (int n = 0; n < triangles.length; n++) {
       final (i, j, k, _, material, _) = triangles[n];
@@ -71,9 +73,9 @@ class Projection {
         continue;
       }
       depth[n] = z + z2 + z3;
-      faces.add(n);
+      visible.add(n);
     }
-    faces.sort((a, b) => depth[a].compareTo(depth[b]));
+    faces = sortFaces(visible, depth);
     positions = Float32List(faces.length * 6);
     int index = 0;
     for (final n in faces) {
@@ -127,8 +129,8 @@ class Projection {
     return Float32List.sublistView(mask, 0, n);
   }
 
-  // Most animation frames are never queried. Index only on the first hit
-  // test, using exactly the rounded positions that the canvas receives.
+  // A moving frame usually receives at most one pointer query. Build the
+  // full row index only when the same projection is queried again.
   List<List<int>> _indexRows() {
     final result = List.generate(bands, (_) => <int>[]);
     for (int n = 0; n < faces.length; n++) {
@@ -145,12 +147,19 @@ class Projection {
 
   SpatialHit? pick(Offset p, SpatialScene scene) {
     if (!(Offset.zero & Size.square(side)).contains(p)) return null;
-    final candidates = rows[band(p.dy)], v = positions;
+    final candidates = _queried ? _rows[band(p.dy)] : null;
+    _queried = true;
+    final v = positions;
     bool inside(int a, int b) =>
         (v[b] - v[a]) * (p.dy - v[a + 1]) <=
         (v[b + 1] - v[a + 1]) * (p.dx - v[a]);
-    for (int i = candidates.length - 1; i >= 0; i--) {
-      final index = candidates[i], a = index * 6;
+    for (int i = (candidates?.length ?? faces.length) - 1; i >= 0; i--) {
+      final index = candidates == null ? i : candidates[i], a = index * 6;
+      final y = v[a + 1], y2 = v[a + 3], y3 = v[a + 5];
+      if ((p.dy < y && p.dy < y2 && p.dy < y3) ||
+          (p.dy > y && p.dy > y2 && p.dy > y3)) {
+        continue;
+      }
       if (!inside(a, a + 2) || !inside(a + 2, a + 4) || !inside(a + 4, a)) {
         continue;
       }
@@ -190,7 +199,10 @@ class SpatialPainter extends CustomPainter {
     for (final n in geometry.faces) {
       final (a, b, c, color, material, _) = mesh.triangles[n];
       final base = values.isEmpty ? color : values[material] ?? color;
-      var value = base.toARGB32();
+      // Lit faces replace RGB, so only quantize opacity up front.
+      int value = lightingEnabled
+          ? (base.a * 255).round().clamp(0, 255) << 24
+          : base.toARGB32();
       final alpha = value & 0xff000000;
       if (alpha != 0) visible = true;
       if (lightingEnabled && alpha != 0) {
@@ -215,6 +227,8 @@ class SpatialPainter extends CustomPainter {
                 mesh.emitters.isNotEmpty && mesh.emitters.contains(material),
           );
           value = alpha | (rgb & 0xffffff);
+        } else {
+          value = base.toARGB32();
         }
       }
       colors[index++] = value;
@@ -284,4 +298,63 @@ class SpatialPainter extends CustomPainter {
       oldDelegate.lightingEnabled != lightingEnabled ||
       oldDelegate.shadowEnabled != shadowEnabled ||
       oldDelegate.shadowMode != shadowMode;
+}
+
+// Input faces are emitted in increasing mesh index order.
+// Distribute visible faces by depth, then order each small range at full
+// precision. Buckets never quantize the final order or the hit test.
+List<int> sortFaces(List<int> faces, Float64List depth) {
+  int compare(int a, int b) {
+    final result = depth[a].compareTo(depth[b]);
+    return result == 0 ? a.compareTo(b) : result;
+  }
+
+  final n = faces.length;
+  if (n < 512) {
+    faces.sort(compare);
+    return faces;
+  }
+  double low = depth[faces.first], high = low;
+  for (final face in faces) {
+    low = math.min(low, depth[face]);
+    high = math.max(high, depth[face]);
+  }
+  final count = n ~/ 4;
+  final factor = (count - 1) / (high - low);
+  if (!factor.isFinite || factor <= 0) {
+    faces.sort(compare);
+    return faces;
+  }
+  // Reuse cumulative end offsets as start offsets during the reverse scatter.
+  final offsets = Uint32List(count);
+  final ordered = Uint32List(n);
+  for (final face in faces) {
+    offsets[((depth[face] - low) * factor).toInt()]++;
+  }
+  for (int i = 1; i < count; i++) {
+    offsets[i] += offsets[i - 1];
+  }
+  for (int i = n - 1; i >= 0; i--) {
+    final face = faces[i];
+    final bin = ((depth[face] - low) * factor).toInt();
+    ordered[--offsets[bin]] = face;
+  }
+  for (int i = 0; i < count; i++) {
+    final start = offsets[i], end = i + 1 < count ? offsets[i + 1] : n;
+    if (end - start > 32) {
+      // Bound the worst case for clustered or coplanar geometry.
+      Uint32List.sublistView(ordered, start, end).sort(compare);
+      continue;
+    }
+    for (int j = start + 1; j < end; j++) {
+      final face = ordered[j];
+      int k = j;
+      while (k > start && depth[ordered[k - 1]].compareTo(depth[face]) > 0) {
+        ordered[k] = ordered[k - 1];
+        k--;
+      }
+      ordered[k] = face;
+    }
+  }
+  return ordered;
 }
