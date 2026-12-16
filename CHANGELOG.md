@@ -1,3 +1,7 @@
+## 0.2.1
+
+- Update the GitHub repository and live demo links after the rename to flutter_3d_widget. No API or rendering changes.
+
 ## 0.2.0
 
 - Add transparent GLB overlays for Flutter with asset and memory loading.
