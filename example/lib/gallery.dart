@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_3d_widget/flutter_3d_widget.dart';
 
+import 'miniatures.dart';
+
 enum DemoModel {
   squirrel('甲虫松鼠', 'squirrel'),
   pelican('鹈鹕轻量', 'pelican'),
@@ -63,144 +65,143 @@ class ModelGallery extends StatefulWidget {
 }
 
 class _ModelGalleryState extends State<ModelGallery> {
-  // Keep the high-poly stress test opt-in on slower devices.
-  DemoModel active = DemoModel.squirrel;
+  // The first tab owns its own scene picker and loads only the selected island.
+  DemoModel? active;
   DemoAsset? asset;
   String? error;
-  bool get busy => asset == null && error == null;
-  @override
-  void initState() {
-    super.initState();
-    _loadSelected();
-  }
+  bool get busy => active != null && asset == null && error == null;
 
-  Future<void> _loadSelected() async {
+  Future<void> _loadSelected(DemoModel model) async {
     try {
       // First unmount the old renderer, including its active VM extension target.
       await WidgetsBinding.instance.endOfFrame;
       if (!mounted) return;
-      final next = await widget.load(active);
+      final next = await widget.load(model);
       if (mounted) setState(() => asset = next);
     } catch (e) {
       if (mounted) setState(() => error = e.toString());
     }
   }
 
-  void select(DemoModel model) {
+  void select(DemoModel? model) {
     if (busy) return;
     setState(() {
       active = model;
       asset = null;
       error = null;
     });
-    _loadSelected();
+    if (model != null) _loadSelected(model);
   }
 
   @override
-  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
-    value: SystemUiOverlayStyle.light,
-    child: Material(
-      color: const Color(0xff101d2c),
-      child: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            Container(
-              margin: const EdgeInsets.fromLTRB(14, 6, 14, 2),
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
-                color: const Color(0xff223449),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Row(
-                children: [
-                  IconButton(
-                    tooltip: "微缩景观",
-                    onPressed: () =>
-                        Navigator.pushNamed(context, "/miniatures"),
-                    color: const Color(0xff85e7ca),
-                    icon: const Icon(Icons.landscape_outlined),
-                  ),
-                  for (final m in DemoModel.values)
-                    Expanded(
-                      child: Semantics(
-                        selected: active == m,
-                        child: TextButton(
-                          onPressed: busy
-                              ? null
-                              : () {
-                                  if (m != active) select(m);
-                                },
-                          style: TextButton.styleFrom(
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(11),
-                            ),
-                            minimumSize: const Size(0, 40),
-                            padding: EdgeInsets.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            foregroundColor: active == m
-                                ? const Color(0xff102b35)
-                                : Colors.white,
-                            backgroundColor: active == m
-                                ? const Color(0xff85e7ca)
-                                : Colors.transparent,
-                            disabledForegroundColor: active == m
-                                ? const Color(0xff102b35)
-                                : Colors.white54,
-                            disabledBackgroundColor: active == m
-                                ? const Color(0xff85e7ca)
-                                : Colors.transparent,
-                          ),
-                          child: Text(
-                            m.label,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
+  Widget build(BuildContext context) {
+    final navigation = Container(
+      margin: const EdgeInsets.fromLTRB(14, 6, 14, 2),
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: const Color(0xff223449),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          for (final m in <DemoModel?>[null, ...DemoModel.values])
             Expanded(
-              child: asset != null
-                  ? KeyedSubtree(
-                      key: ValueKey(active),
-                      child: widget.builder(asset!),
-                    )
-                  : Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (busy)
-                              const CircularProgressIndicator(
-                                color: Color(0xff85e7ca),
-                              ),
-                            const SizedBox(height: 16),
-                            Text(
-                              busy ? '正在读取${active.label}…' : '模型读取失败\n$error',
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(color: Colors.white),
-                            ),
-                            if (!busy)
-                              TextButton(
-                                onPressed: () => select(active),
-                                child: const Text(
-                                  '重试',
-                                  style: TextStyle(color: Color(0xff85e7ca)),
-                                ),
-                              ),
-                          ],
-                        ),
+              child: Semantics(
+                selected: active == m,
+                child: TextButton(
+                  onPressed: busy
+                      ? null
+                      : () {
+                          if (m != active) select(m);
+                        },
+                  style: TextButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    minimumSize: const Size(0, 46),
+                    padding: EdgeInsets.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    foregroundColor: active == m
+                        ? const Color(0xff102b35)
+                        : Colors.white,
+                    backgroundColor: active == m
+                        ? const Color(0xff85e7ca)
+                        : Colors.transparent,
+                    disabledForegroundColor: active == m
+                        ? const Color(0xff102b35)
+                        : Colors.white54,
+                    disabledBackgroundColor: active == m
+                        ? const Color(0xff85e7ca)
+                        : Colors.transparent,
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Text(
+                        m?.label ?? '微缩景观',
+                        style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                     ),
+                  ),
+                ),
+              ),
             ),
-          ],
+        ],
+      ),
+    );
+    final model = active;
+    if (model == null) return Miniatures(navigation: navigation);
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Material(
+        color: const Color(0xff101d2c),
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              navigation,
+              Expanded(
+                child: asset != null
+                    ? KeyedSubtree(
+                        key: ValueKey(active),
+                        child: widget.builder(asset!),
+                      )
+                    : Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (busy)
+                                const CircularProgressIndicator(
+                                  color: Color(0xff85e7ca),
+                                ),
+                              const SizedBox(height: 16),
+                              Text(
+                                busy ? '正在读取${model.label}…' : '模型读取失败\n$error',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(color: Colors.white),
+                              ),
+                              if (!busy)
+                                TextButton(
+                                  onPressed: () => select(model),
+                                  child: const Text(
+                                    '重试',
+                                    style: TextStyle(color: Color(0xff85e7ca)),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Sample actual model projections, even when Flutter runs at a higher rate.

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_3d_widget/flutter_3d_widget.dart';
 import 'package:spatial_example/gallery.dart';
 import 'package:spatial_example/main.dart';
+import 'package:spatial_example/miniatures.dart';
 
 void main() {
   testWidgets('squirrel uses the bundled Acorn clip and editable shell', (
@@ -65,6 +66,15 @@ void main() {
       await tester.pump();
     }
 
+    expect(loads, isEmpty);
+    expect(find.byType(Miniatures), findsOneWidget);
+    expect(find.byType(BackButton), findsNothing);
+    expect(
+      tester.getCenter(find.text('微缩景观')).dx,
+      lessThan(tester.getCenter(find.text('甲虫松鼠')).dx),
+    );
+    await tap('甲虫松鼠');
+    expect(find.byType(Miniatures), findsNothing);
     expect(loads, [DemoModel.squirrel]);
     expect(state().playing, isTrue);
     expect(state().studio, isTrue);
@@ -110,5 +120,9 @@ void main() {
     expect(loads, DemoModel.values);
     expect(state().scene.id, 'orbit');
     expect(find.text('布光'), findsOneWidget);
+    await tap('微缩景观');
+    expect(find.byType(Playground), findsNothing);
+    expect(find.byType(Miniatures), findsOneWidget);
+    expect(loads, DemoModel.values);
   });
 }

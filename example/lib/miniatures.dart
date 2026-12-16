@@ -82,9 +82,11 @@ enum Island {
 class Miniatures extends StatefulWidget {
   const Miniatures({
     super.key,
+    this.navigation,
     this.initial = Island.harbor,
     this.showWeather = const bool.fromEnvironment('WEATHER'),
   });
+  final Widget? navigation;
   final Island initial;
   final bool showWeather;
   @override
@@ -109,9 +111,13 @@ class _MiniaturesState extends State<Miniatures> {
         child: SafeArea(
           child: Column(
             children: [
+              if (widget.navigation != null) widget.navigation!,
               Row(
                 children: [
-                  BackButton(color: weather ? Colors.white : island.ink),
+                  if (widget.navigation == null)
+                    BackButton(color: weather ? Colors.white : island.ink)
+                  else
+                    const SizedBox(width: 48),
                   Expanded(
                     child: Text(
                       'POCKET WORLDS   /   0${island.index + 1}',

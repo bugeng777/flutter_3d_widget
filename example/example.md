@@ -18,7 +18,7 @@ flutter pub get
 flutter run -t lib/example.dart
 ```
 
-For rain, snow and fireflies, select **天气示例** in the web playground or run the full demo with `flutter run --dart-define=START_ROUTE=/miniatures --dart-define=WEATHER=true`. The forecast is simulated.
+For rain, snow and fireflies, select **天气示例** in the web playground or run the full demo with `flutter run --dart-define=WEATHER=true`. The forecast is simulated.
 
 ## Use one scene in your project
 
