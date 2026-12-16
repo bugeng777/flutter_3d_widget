@@ -1,0 +1,30 @@
+# Flutter 3D Widget Playground
+
+独立的 Flutter Web 示例，通过 `path: ..` 引用当前仓库。请从完整仓库启动，`assets` 软链接指向已有的 `../example/assets`，仅打包三个普通精度模型。
+
+## 本地预览
+
+在本目录执行以下命令。
+
+```sh
+flutter pub get
+flutter run -d chrome
+```
+
+1. 拖动松鼠转动镜头，滚轮或双指缩放。左上角切换鹈鹕和机器人。
+2. 在「交互」中切换「模型轮廓」和「整个方框」，分别点击左下角的底层按钮。观察计数和接收方。按钮放在同一个 Stack 的 SpatialView 下方。
+3. 点选模型部件，在「材质」中换色。暂停后拖动底部进度条可逐帧查看姿势。切换光影时保持相同姿势便于比较。
+4. 点击「查看代码」复制当前模型配置。将对应 GLB 放入自己应用的 assets 目录并在 pubspec.yaml 中声明。代码生成的是独立的 SpatialModel.asset，示例页的背景、滚轮监听、控制面板和底层按钮由宿主实现。
+
+顶部的 **模型 FPS** 每秒更新一次，统计实际完成的模型投影次数。暂停且不操作时会降到 0，拖动镜头会继续更新。「交互」里的 15 / 30 FPS 是动画采样上限。该读数不代表浏览器或屏幕的刷新率。
+
+## 导出静态网页
+
+```sh
+flutter build web --release --no-web-resources-cdn
+python3 -m http.server 8769 --bind 127.0.0.1 --directory build/web
+```
+
+打开 [本地网页](http://127.0.0.1:8769/)。发布时把整个 `build/web/` 放到静态服务器，保留目录结构和入口末尾的斜杠。单独打开 index.html 无法加载所需的资源。浏览器复制功能建议在 HTTPS 或 localhost 使用。
+
+网页使用 Flutter Web 的 CanvasKit，性能请以目标手机实测为准。界面使用 [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc) 的字符子集，随附 [OFL 许可](fonts/OFL.txt)。新增中文文案时需补充相应字符。

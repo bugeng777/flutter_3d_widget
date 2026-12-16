@@ -7,6 +7,16 @@
 - **活动页**　让 3D 吉祥物探出抽奖卡片。点松鼠触发互动，点它旁边露出的「领取奖励」按钮照常领奖。
 - **不规则布局**　让商品模型跨越两张卡片，或让角色悬浮在信息流上。模型轮廓外的入口仍可点击，无需为每个姿势手绘热区。
 
+### 交互预览 · Flutter Web Playground
+
+[打开预览项目与网页导出说明](playground/README.md) · [查看 Flutter 实现](playground/lib/main.dart)
+
+在仓库根目录运行 `cd playground && flutter pub get && flutter run -d chrome`。拖动模型、调整光源、切换材质，点「查看代码」复制当前 Dart 配置。
+
+[![甲虫松鼠交互预览，左侧是可旋转的模型，右侧可实时调整光影、材质、镜头与交互](docs/playground.png)](playground/README.md)
+
+**试一下穿透**　打开「交互」，点一次左下角的「底层按钮」。切到「整个方框」再点同一位置，观察计数和点击接收方的变化。
+
 ### 点击穿透 · Touch Pass-Through
 
 ![每栏先点松鼠脸部，再点模型框内的空白，文字为两次点击的接收方](docs/squirrel/hit.png)
