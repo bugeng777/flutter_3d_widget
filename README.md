@@ -252,3 +252,9 @@ SpatialHitRegion(
 [MIT](LICENSE)
 
 [开发阶段与双端验证记录](docs/verification.md)
+
+## 作者的其他作品 · Also by the same author
+
+`flutter_3d_widget` 的作者也开发了 [tinyimage.space](https://tinyimage.space/)，一款免费的在线图片压缩工具。图片在浏览器本地压缩，无需上传。想体验 3D 组件，请访问 [3d.tinyimage.space](https://3d.tinyimage.space/)。
+
+The author of `flutter_3d_widget` also built [tinyimage.space](https://tinyimage.space/), a free tool that compresses images in your browser without uploading them. The interactive 3D demo is at [3d.tinyimage.space](https://3d.tinyimage.space/).
