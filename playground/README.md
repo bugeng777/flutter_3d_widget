@@ -1,5 +1,7 @@
 # Flutter 3D Widget Playground
 
+[在线体验](https://bugeng777.github.io/flutter_spatial/)
+
 独立的 Flutter Web 示例，通过 `path: ..` 引用当前仓库。请从完整仓库启动，`assets` 软链接指向已有的 `../example/assets`，仅打包三个普通精度模型。
 
 ## 本地预览
