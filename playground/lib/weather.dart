@@ -1,1 +1,1 @@
-../../example/lib/weather.dart
+../../tool/lab/lib/weather.dart

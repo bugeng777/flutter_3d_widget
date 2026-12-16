@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
-import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import '../lighting.dart';
 import '../mesh.dart';
 import '../scene.dart';
@@ -21,6 +21,7 @@ class Projection {
   late final Float64List _world;
   late final List<int> faces;
   final double side, scale, baseline;
+  late final double frameScale;
   late final Float32List positions;
   int band(double y) => (y * bands / side).floor().clamp(0, bands - 1);
   Projection(
@@ -29,9 +30,10 @@ class Projection {
     this.side,
     double yaw,
     double bob,
-    double progress,
-  ) : scale = side * scene.zoom / 5.3,
-      baseline = side * (.5 + bob) {
+    double progress, {
+    bool keepInFrame = false,
+  }) : scale = side * scene.zoom / 5.3,
+       baseline = side * (.5 + bob) {
     final c = math.cos(yaw), s = math.sin(yaw);
     final tilt = scene.pitch * math.pi / 180;
     final cp = math.cos(tilt), sp = math.sin(tilt);
@@ -45,6 +47,9 @@ class Projection {
     final xy = Float64List(points.length * 2);
     final world = _world = Float64List(points.length * 3);
     int u = 0, v = 0;
+    final half = side / 2;
+    final limit = side * .48;
+    double extent = limit;
     for (final (x, y, z) in points) {
       final a = x * c + z * s,
           d = z * c - x * s,
@@ -56,7 +61,14 @@ class Projection {
       final ratio = scene.perspective ? focal / math.max(.01, 7.7 - h) : scale;
       xy[v++] = side / 2 + a * ratio;
       xy[v++] = baseline - b * ratio;
+      // Include the entire posed mesh so that hiding a part does not
+      // change framing. No additional vertex pass or bounds allocation.
+      if (keepInFrame) {
+        extent = math.max(extent, (xy[v - 2] - half).abs());
+        extent = math.max(extent, (xy[v - 1] - half).abs());
+      }
     }
+    frameScale = extent > limit ? limit / extent : 1;
     final triangles = mesh.triangles;
     final visible = <int>[];
     final depth = Float64List(triangles.length);
@@ -147,6 +159,12 @@ class Projection {
 
   SpatialHit? pick(Offset p, SpatialScene scene) {
     if (!(Offset.zero & Size.square(side)).contains(p)) return null;
+    // Invert the same centered transform used by the painter. The row
+    // index clamps outlying geometry into its first and last buckets.
+    if (frameScale < 1) {
+      final center = Offset(side / 2, side / 2);
+      p = center + (p - center) / frameScale;
+    }
     final candidates = _queried ? _rows[band(p.dy)] : null;
     _queried = true;
     final v = positions;
@@ -238,6 +256,12 @@ class SpatialPainter extends CustomPainter {
     if (!visible) return;
     canvas.save();
     canvas.clipRect(Offset.zero & size);
+    final fit = geometry.frameScale;
+    final inset = side * (1 - fit) / 2;
+    if (fit < 1) {
+      canvas.translate(inset, inset);
+      canvas.scale(fit);
+    }
     if (shadowEnabled && settings.shadow > 0) {
       if (shadowMode == SpatialShadowMode.projected) {
         final mask = geometry.groundShadow(scene, light);
@@ -246,9 +270,11 @@ class SpatialPainter extends CustomPainter {
           // once, otherwise deeper parts of the mesh darken the same pixel.
           final sigma = side * .006;
           canvas.saveLayer(
-            Offset.zero & size,
+            (Offset.zero & size).inflate(inset / fit),
             Paint()
-              ..color = Colors.black.withValues(alpha: settings.shadow)
+              ..color = const Color(
+                0xff000000,
+              ).withValues(alpha: settings.shadow)
               ..imageFilter = ui.ImageFilter.blur(
                 sigmaX: sigma,
                 sigmaY: sigma,
@@ -259,7 +285,7 @@ class SpatialPainter extends CustomPainter {
           canvas.drawVertices(
             shape,
             BlendMode.srcOver,
-            Paint()..color = Colors.black,
+            Paint()..color = const Color(0xff000000),
           );
           shape.dispose();
           canvas.restore();
@@ -276,7 +302,7 @@ class SpatialPainter extends CustomPainter {
         canvas.drawOval(
           bounds,
           Paint()
-            ..color = Colors.black.withValues(alpha: settings.shadow)
+            ..color = const Color(0xff000000).withValues(alpha: settings.shadow)
             ..maskFilter = MaskFilter.blur(BlurStyle.normal, side * .019),
         );
       }

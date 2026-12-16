@@ -20,7 +20,7 @@ class _Assets extends CachingAssetBundle {
 }
 
 final _bytes = ByteData.sublistView(
-  File('example/assets/orbit.glb').readAsBytesSync(),
+  File('tool/lab/assets/orbit.glb').readAsBytesSync(),
 );
 
 Future<void> _waitFor(WidgetTester tester, Finder target) async {

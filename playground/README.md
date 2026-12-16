@@ -2,7 +2,9 @@
 
 [在线体验](https://3d.tinyimage.space/)
 
-独立的 Flutter Web 示例，通过 `path: ..` 引用当前仓库。请从完整仓库启动，`assets` 软链接指向已有的 `../example/assets`，打包三个微缩景观和三个普通精度角色，不含高模鹈鹕。lib 下的 miniatures.dart 和 weather.dart 通过软链接复用示例应用源码。
+这个 Flutter Web 示例使用 pub.dev 发布的 `flutter_3d_widget`。在自己的 Flutter 项目里执行 `flutter pub add flutter_3d_widget` 即可安装组件。
+
+运行完整示例需要克隆本仓库。`assets` 软链接指向 `../tool/lab/assets`，打包三个微缩景观和三个普通精度角色，不含高模鹈鹕。`lib` 下的 `miniatures.dart` 和 `weather.dart` 通过软链接复用工具项目源码。
 
 ## 本地预览
 

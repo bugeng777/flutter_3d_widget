@@ -190,7 +190,7 @@ void main() {
   });
   test('Orbit GLB Wave changes real geometry', () {
     final mesh = SpatialMesh(
-      ByteData.sublistView(File('example/assets/orbit.glb').readAsBytesSync()),
+      ByteData.sublistView(File('tool/lab/assets/orbit.glb').readAsBytesSync()),
     );
     final duration = mesh.clips['Wave']!;
     expect(duration, greaterThan(0));
@@ -198,7 +198,7 @@ void main() {
     expect(mesh.pose('Wave', duration * .25), isNot(equals(rest)));
   });
   test('Orbit material identity and byte slices', () {
-    final raw = File('example/assets/orbit.glb').readAsBytesSync();
+    final raw = File('tool/lab/assets/orbit.glb').readAsBytesSync();
     final padded = Uint8List(raw.length + 8)..setRange(4, 4 + raw.length, raw);
     final mesh = SpatialMesh(ByteData.sublistView(padded, 4, 4 + raw.length));
     expect(mesh.triangles.length, 8244);

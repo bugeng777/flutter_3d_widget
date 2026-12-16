@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   final mesh = SpatialMesh(
-    ByteData.sublistView(File('example/assets/orbit.glb').readAsBytesSync()),
+    ByteData.sublistView(File('tool/lab/assets/orbit.glb').readAsBytesSync()),
   );
   testWidgets(
     'two independent overlays share one mesh, filter opacity and pause in background',

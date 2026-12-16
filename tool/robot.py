@@ -70,5 +70,5 @@ for frame, degrees in [(1, 0), (14, 118), (23, 88), (32, 121), (41, 88), (48, 11
     arm.keyframe_insert(data_path='rotation_euler', frame=frame)
 arm.animation_data.action.name = 'Wave'
 scene.frame_set(1)
-bpy.ops.export_scene.gltf(filepath=str(Path(__file__).resolve().parents[1]/'example/assets/orbit.glb'),
+bpy.ops.export_scene.gltf(filepath=str(Path(__file__).resolve().parents[1]/'tool/lab/assets/orbit.glb'),
                           export_format='GLB', export_yup=True, export_texcoords=False, export_normals=False)

@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter/rendering.dart';
 import '../mesh.dart';
 import '../scene.dart';
@@ -23,6 +23,7 @@ class SpatialView extends StatefulWidget {
     this.onChanged,
     this.onTap,
     this.hitMode = SpatialHitMode.mesh,
+    this.keepInFrame = false,
     this.frameKey,
     this.lightingEnabled = true,
     this.shadowEnabled = true,
@@ -46,6 +47,11 @@ class SpatialView extends StatefulWidget {
   final SpatialScene scene;
   final ValueChanged<SpatialScene>? onChanged;
   final ValueChanged<SpatialHit?>? onTap;
+
+  /// Shrink the projection around its center only when required to keep
+  /// the model inside the viewport with a 2% inset. Limits visible zoom.
+  /// Shadows can still extend beyond the viewport.
+  final bool keepInFrame;
   final SpatialHitMode hitMode;
   final Key? frameKey;
   @override
@@ -205,6 +211,7 @@ class SpatialViewState extends State<SpatialView>
               final bob = s.animation == 'float' ? math.sin(phase) * .022 : 0.0;
               final key = (
                 widget.mesh,
+                widget.keepInFrame,
                 angle,
                 bob,
                 side,
@@ -225,6 +232,7 @@ class SpatialViewState extends State<SpatialView>
                   angle,
                   bob,
                   _sample.value,
+                  keepInFrame: widget.keepInFrame,
                 );
                 _lastMicros = timer.elapsedMicroseconds;
                 _builds++;

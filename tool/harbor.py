@@ -170,4 +170,4 @@ for i,(a,r,z) in enumerate([(-.88,1.77,3.66),(-1.39,2.09,3.46),(-1.57,1.58,3.22)
         loft('Feathers',[((0,0,0),.092,.026),((.017,s*.184,.071),.081,.027),
                           ((-.107,s*.379,.024),.004,.006)],'White',wing,5,(1,0,0))
 kit.scene.frame_set(0)
-kit.export_clip(ROOT/'example/assets/harbor.glb','Tide')
+kit.export_clip(ROOT/'tool/lab/assets/harbor.glb','Tide')

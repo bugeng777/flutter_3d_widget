@@ -1,6 +1,6 @@
 # 甲虫松鼠 · Flutter 3D Widget 功能图鉴
 
-先看图选效果，再看图下的 Dart 参数。图片来自 iPhone 18 Pro 模拟器上实际运行的 Flutter 组件，使用同一个 [松鼠 GLB](../example/assets/squirrel.glb)。每组从左到右对照，图中的数值是演示值。组件默认值另行标明。
+先看图选效果，再看图下的 Dart 参数。图片来自 iPhone 18 Pro 模拟器上实际运行的 Flutter 组件，使用同一个 [松鼠 GLB](../tool/lab/assets/squirrel.glb)。每组从左到右对照，图中的数值是演示值。组件默认值另行标明。
 
 ![同一只松鼠，依次使用材质原色、实时光照和紫色甲壳](squirrel/overview.png)
 
@@ -19,7 +19,7 @@
 <a id="start"></a>
 ## 从这段代码开始
 
-将 `squirrel.glb` 放进应用的 `assets/` 并[声明资源和依赖](../README.md#在自己的-app-里使用)。把下面的组件放进页面，即可得到第一组中间的效果。
+将 `squirrel.glb` 放进应用的 `assets/` 并[声明资源和依赖](../README.zh-CN.md#在自己的-app-里使用)。把下面的组件放进页面，即可得到第一组中间的效果。
 
 ```dart
 import 'package:flutter/material.dart';
@@ -254,7 +254,7 @@ final spotlight = base.copyWith(
 
 **镜面高光 · Specular Highlight**　`shine: 0` 关闭高光。中图和右图都用 `shine: .72`，把粗糙度（Roughness）`roughness` 从 .1 提到 1，高光由小变大。这是风格化逐面着色，不能直接映射为 Blender 的完整 PBR 材质。
 
-**自发光 · Emission**　`emission` 仅影响已标记为自发光的材质。松鼠没有这类材质，所以没有附一组无变化的对比图。要观察该参数，可切换到 [Orbit](../example/assets/orbit.glb) 的眼睛或胸环。
+**自发光 · Emission**　`emission` 仅影响已标记为自发光的材质。松鼠没有这类材质，所以没有附一组无变化的对比图。要观察该参数，可切换到 [Orbit](../tool/lab/assets/orbit.glb) 的眼睛或胸环。
 
 <a id="camera"></a>
 ## 镜头与构图
@@ -329,9 +329,9 @@ final slow = play.copyWith(speed: .5); // 四秒一轮
 
 ## 复现截图
 
-[独立截图入口](../example/tool/capture_guide.dart) 使用 `SpatialView` 展示同一份归一化网格，从 `RepaintBoundary` 直接导出 PNG。除特别标注的对照项外，统一使用[开头的参数](#start)，关闭阴影并定格在 25%。点击和拖动由 Flutter 指针事件触发。对照图中的文字、标记和背景只由截图入口绘制。
+[独立截图入口](../tool/lab/tool/capture_guide.dart) 使用 `SpatialView` 展示同一份归一化网格，从 `RepaintBoundary` 直接导出 PNG。除特别标注的对照项外，统一使用[开头的参数](#start)，关闭阴影并定格在 25%。点击和拖动由 Flutter 指针事件触发。对照图中的文字、标记和背景只由截图入口绘制。
 
-在已生成 iOS Runner 的 `example/` 目录中执行 `flutter run -d <模拟器ID> -t tool/capture_guide.dart`。直到显示第一组对照图且输出目录出现本次生成的 `done` 文件，再在另一终端运行下面的命令。若修改过包名，请替换命令中的应用标识。
+在已生成 iOS Runner 的 `tool/lab/` 目录中执行 `flutter run -d <模拟器ID> -t tool/capture_guide.dart`。直到显示第一组对照图且输出目录出现本次生成的 `done` 文件，再在另一终端运行下面的命令。若修改过包名，请替换命令中的应用标识。
 
 ```sh
 device="<模拟器ID>"

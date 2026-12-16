@@ -1,3 +1,11 @@
+## 0.4.1
+
+- Add `SpatialBlizzard` with adjustable snowfall, wind, gusts, fog and a separate weather frame limit. Both weather layers let pointer events pass through.
+- Add opt-in `keepInFrame` on `SpatialModel` and `SpatialView` to fit rotating and animated models within their bounds. Picking and shadows follow the fitted model.
+- Introduce Daylight Relay, a three-station example with a white model, adjustable lighting and projected shadows, an animated airship, mountain parallax and a turning calendar.
+- Move the original examples and their assets to `tool/lab`. Keep model assets out of the published package.
+- Split the English and Chinese guides and remove Material imports from the library. No new runtime dependencies.
+
 ## 0.3.0
 
 - Add Pocket Worlds to the example app with three animated GLB scenes, camera gestures and playback controls.

@@ -36,7 +36,7 @@ void main() {
     () {
       final mesh = SpatialMesh(
         ByteData.sublistView(
-          File('example/assets/harbor.glb').readAsBytesSync(),
+          File('tool/lab/assets/harbor.glb').readAsBytesSync(),
         ),
         normalize: true,
       );

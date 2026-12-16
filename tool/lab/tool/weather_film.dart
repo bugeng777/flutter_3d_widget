@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_3d_widget/flutter_3d_widget.dart';
 import 'package:spatial_example/miniatures.dart';
 
-// From example/, supply a local Chinese font such as Noto Sans SC.
+// From tool/lab/, supply a local Chinese font such as Noto Sans SC.
 // flutter test tool/weather_film.dart --dart-define=CJK_FONT=/path/to/font.ttf
 // ffmpeg -framerate 30 -i build/weather/%03d.png -vf scale=1080:-2 -pix_fmt yuv420p -crf 16 weather.mp4
 void main() {

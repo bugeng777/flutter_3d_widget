@@ -33,7 +33,7 @@ Apple M5，macOS，flutter test 本机测试进程。仓库根目录运行下列
 flutter pub get
 flutter test --no-pub -r expanded tool/render_benchmark.dart
 flutter test --no-pub
-(cd example && flutter pub get && flutter test --no-pub)
+(cd tool/lab && flutter pub get && flutter test --no-pub)
 ```
 
 每个模型预热 12 帧，采样 48 帧，边长 390，正交相机，播放第一个动作并改变偏航角，开光照、关阴影。取各轮分位数的中位数。单位为毫秒，左侧为基线，右侧为优化后。合计逐帧计时，包含动作采样、投影、排序、光照和 PictureRecorder 指令录制，不含首次中心点查询、解码、GPU 栅格化或页面合成。各阶段分位数不能直接相加。
@@ -47,7 +47,7 @@ flutter test --no-pub
 
 高模录制 P50 增加约 20%，原因未确定。试过将排序结果复制回普通列表和恢复原 RGB 量化路径，单轮测试都未改善合计耗时。保留总耗时较低的实现。高模合计仍超过 16.67 ms，本结果不能用来承诺 60 FPS。
 
-一次性回归对照覆盖上述模型、雪山和弹珠工坊。每个模型取动画进度 0、0.25、0.71，最后一帧使用透视。18 张 390 × 390 RGBA 图逐像素一致，间隔 10 像素采样的 27,378 个命中结果一致。持续回归见 [排序与命中测试](../test/projection_test.dart) 和 [天气穿透测试](../example/test/weather_test.dart)。
+一次性回归对照覆盖上述模型、雪山和弹珠工坊。每个模型取动画进度 0、0.25、0.71，最后一帧使用透视。18 张 390 × 390 RGBA 图逐像素一致，间隔 10 像素采样的 27,378 个命中结果一致。持续回归见 [排序与命中测试](../test/projection_test.dart) 和 [天气穿透测试](../tool/lab/test/weather_test.dart)。
 
 ## 后续计划与验收
 

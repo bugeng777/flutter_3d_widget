@@ -21,6 +21,7 @@ class SpatialModel extends StatefulWidget {
     this.scene = const SpatialScene(),
     this.gesturesEnabled = true,
     this.hitMode = SpatialHitMode.mesh,
+    this.keepInFrame = false,
     this.onTap,
     this.onChanged,
     this.lightingEnabled = true,
@@ -45,6 +46,7 @@ class SpatialModel extends StatefulWidget {
     this.scene = const SpatialScene(),
     this.gesturesEnabled = true,
     this.hitMode = SpatialHitMode.mesh,
+    this.keepInFrame = false,
     this.onTap,
     this.onChanged,
     this.lightingEnabled = true,
@@ -75,6 +77,11 @@ class SpatialModel extends StatefulWidget {
   /// Disable drag and pinch independently of taps. To pass every pointer
   /// through the model, use [SpatialHitMode.none].
   final bool gesturesEnabled;
+
+  /// Shrink the projection around its center only when required to keep
+  /// the model inside the viewport with a 2% inset. Limits visible zoom.
+  /// Shadows can still extend beyond the viewport.
+  final bool keepInFrame;
   final SpatialHitMode hitMode;
   final ValueChanged<SpatialHit?>? onTap;
   final ValueChanged<SpatialScene>? onChanged;
@@ -193,6 +200,7 @@ class _SpatialModelState extends State<SpatialModel> {
                 : null,
             onTap: widget.onTap,
             hitMode: widget.hitMode,
+            keepInFrame: widget.keepInFrame,
             lightingEnabled: widget.lightingEnabled,
             shadowEnabled: widget.shadowEnabled,
             shadowMode: widget.shadowMode,

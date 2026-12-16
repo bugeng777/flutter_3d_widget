@@ -1,1 +1,1 @@
-../../example/lib/miniatures.dart
+../../tool/lab/lib/miniatures.dart

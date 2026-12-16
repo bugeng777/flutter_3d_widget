@@ -1,4 +1,4 @@
-// Run from example with flutter test tool/film.dart --dart-define=FILM=harbor
+// Run from tool/lab with flutter test tool/film.dart --dart-define=FILM=harbor
 // Pass --dart-define=STILL=true for a single preview frame.
 import 'dart:io';
 import 'dart:math' as math;

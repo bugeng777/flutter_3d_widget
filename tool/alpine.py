@@ -188,4 +188,4 @@ for part in lodge.children:
     bm.free()
 
 kit.scene.frame_set(0)
-kit.export_clip(kit.ROOT/'example/assets/alpine.glb', 'Summit')
+kit.export_clip(kit.ROOT/'tool/lab/assets/alpine.glb', 'Summit')

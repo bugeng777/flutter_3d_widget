@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   final mesh = SpatialMesh(
-    ByteData.sublistView(File('example/assets/squirrel.glb').readAsBytesSync()),
+    ByteData.sublistView(File('tool/lab/assets/squirrel.glb').readAsBytesSync()),
     normalize: true,
   );
   const scene = SpatialScene(

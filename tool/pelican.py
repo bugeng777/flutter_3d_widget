@@ -275,7 +275,7 @@ def singer():
     ball('Thumb',(-.103,-.012,.116),(.07,.105,.127),'Pearl',handle,10)
 
 def save(high):
-    path=ROOT/'example/assets'/('pelican_high.glb' if high else 'pelican.glb')
+    path=ROOT/'tool/lab/assets'/('pelican_high.glb' if high else 'pelican.glb')
     export_clip(path,'Ride')
 
 def export_clip(path,clip):

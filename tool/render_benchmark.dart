@@ -14,7 +14,7 @@ void main() {
     test(name, () {
       final mesh = SpatialMesh(
         ByteData.sublistView(
-          File('example/assets/$name.glb').readAsBytesSync(),
+          File('tool/lab/assets/$name.glb').readAsBytesSync(),
         ),
         normalize: true,
       );

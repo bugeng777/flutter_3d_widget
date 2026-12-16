@@ -155,6 +155,6 @@ for i in range(12):
     ball('Scallop',(.35*cos(a),.35*sin(a),.111),(.08,.08,.073),'Wood',hug,8)
 
 scene.frame_set(0)
-kit.export_clip(ROOT/'example/assets/squirrel.glb','Acorn')
+kit.export_clip(ROOT/'tool/lab/assets/squirrel.glb','Acorn')
 kit.studio()
 bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'models/Squirrel.blend'),compress=True)
