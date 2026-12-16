@@ -114,6 +114,13 @@ class _ModelGalleryState extends State<ModelGallery> {
               ),
               child: Row(
                 children: [
+                  IconButton(
+                    tooltip: "微缩景观",
+                    onPressed: () =>
+                        Navigator.pushNamed(context, "/miniatures"),
+                    color: const Color(0xff85e7ca),
+                    icon: const Icon(Icons.landscape_outlined),
+                  ),
                   for (final m in DemoModel.values)
                     Expanded(
                       child: Semantics(

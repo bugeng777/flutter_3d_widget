@@ -120,6 +120,24 @@ SpatialModel.asset(
 
 ## 示例应用
 
+### 微缩景观 · Pocket Worlds
+
+点击示例应用左上角的山形图标，在灯塔港、雪山缆车和弹珠工坊之间切换。点右上角的雷雨图标进入天气页，眼睛图标可以开关粒子效果。
+
+**试试点击穿透**。从灯塔左侧向上滑，把逐小时预报滚到岛屿后面，再点露出的时间行。拖动灯塔本身可以旋转模型，双指可以缩放。预报使用模拟数据。
+
+![阵雨中的灯塔港、雪山缆车和流萤中的弹珠工坊](https://raw.githubusercontent.com/bugeng777/flutter_3d_widget/main/docs/weather.png)
+
+完成下方的示例初始化后，在 `example` 目录直接启动天气页。
+
+```sh
+flutter run --dart-define=START_ROUTE=/miniatures --dart-define=WEATHER=true
+```
+
+[天气页源码](https://github.com/bugeng777/flutter_3d_widget/blob/main/example/lib/weather.dart) 在 `SpatialView` 前后各绘制一层粒子，并用 `IgnorePointer` 让触摸事件穿过粒子层。模型保留默认的网格命中检测。天气效果和模型素材仅在仓库示例中提供。
+
+### 角色与阴影
+
 在 example 目录执行 `flutter run -t lib/shadow_demo.dart` 可单独体验阴影开关和光源方位滑杆。
 
 示例默认播放甲虫松鼠抱橡果的动画。顶部可切换到鹈鹕轻量版、高模版或 Orbit。

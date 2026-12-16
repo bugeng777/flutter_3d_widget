@@ -1,3 +1,10 @@
+## 0.3.0
+
+- Add Pocket Worlds to the example app with three animated GLB scenes, camera gestures and playback controls.
+- Demonstrate touch pass-through with an interactive forecast list behind rain, snow and fireflies. Drag the model to rotate it or scroll through uncovered areas.
+- Include Blender generation scripts, Flutter frame exporters and tests for animation loops and gesture routing.
+- The new assets and effects live in the GitHub example. The published library API and runtime dependencies are unchanged.
+
 ## 0.2.2
 
 - Update the live demo link to [3d.tinyimage.space](https://3d.tinyimage.space/). No API or rendering changes.

@@ -9,12 +9,18 @@ import 'package:flutter_3d_widget/flutter_3d_widget.dart';
 import 'controls.dart';
 import 'debug_tools.dart';
 import 'gallery.dart';
+import 'miniatures.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(
     MaterialApp(
       debugShowCheckedModeBanner: false,
+      initialRoute: const String.fromEnvironment(
+        "START_ROUTE",
+        defaultValue: "/",
+      ),
+      routes: {"/miniatures": (_) => const Miniatures()},
       home: ModelGallery(
         builder: (asset) => Playground(asset.mesh, initial: asset.scene),
       ),
