@@ -1,6 +1,6 @@
 # Flutter 3D Widget Playground
 
-[在线体验](https://bugeng777.github.io/flutter_3d_widget/)
+[在线体验](https://3d.tinyimage.space/)
 
 独立的 Flutter Web 示例，通过 `path: ..` 引用当前仓库。请从完整仓库启动，`assets` 软链接指向已有的 `../example/assets`，仅打包三个普通精度模型。
 
@@ -27,6 +27,6 @@ flutter build web --release --no-web-resources-cdn
 python3 -m http.server 8769 --bind 127.0.0.1 --directory build/web
 ```
 
-打开 [本地网页](http://127.0.0.1:8769/)。发布时把整个 `build/web/` 放到静态服务器，保留目录结构和入口末尾的斜杠。单独打开 index.html 无法加载所需的资源。浏览器复制功能建议在 HTTPS 或 localhost 使用。
+打开 [本地网页](http://127.0.0.1:8769/)。发布时把整个 `build/web/` 放到静态服务器，保留目录结构和入口末尾的斜杠。更新本仓库的 GitHub Pages 时，请保留 `gh-pages` 分支根目录的 `CNAME` 文件（内容为 `3d.tinyimage.space`）和 `.nojekyll`。单独打开 index.html 无法加载所需的资源。浏览器复制功能建议在 HTTPS 或 localhost 使用。
 
 网页使用 Flutter Web 的 CanvasKit，性能请以目标手机实测为准。界面使用 [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc) 的字符子集，随附 [OFL 许可](fonts/OFL.txt)。新增中文文案时需补充相应字符。

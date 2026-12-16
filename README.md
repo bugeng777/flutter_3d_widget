@@ -9,11 +9,11 @@
 
 ### 交互预览 · Flutter Web Playground
 
-[**在线体验 · Live demo**](https://bugeng777.github.io/flutter_3d_widget/) · [预览项目与网页导出说明](playground/README.md) · [查看 Flutter 实现](playground/lib/main.dart)
+[**在线体验 · Live demo**](https://3d.tinyimage.space/) · [预览项目与网页导出说明](playground/README.md) · [查看 Flutter 实现](playground/lib/main.dart)
 
 在仓库根目录运行 `cd playground && flutter pub get && flutter run -d chrome`。拖动模型、调整光源、切换材质，点「查看代码」复制当前 Dart 配置。
 
-[![甲虫松鼠交互预览，左侧是可旋转的模型，右侧可实时调整光影、材质、镜头与交互](docs/playground.png)](https://bugeng777.github.io/flutter_3d_widget/)
+[![甲虫松鼠交互预览，左侧是可旋转的模型，右侧可实时调整光影、材质、镜头与交互](docs/playground.png)](https://3d.tinyimage.space/)
 
 **试一下穿透**　打开「交互」，点一次左下角的「底层按钮」。切到「整个方框」再点同一位置，观察计数和点击接收方的变化。
 
