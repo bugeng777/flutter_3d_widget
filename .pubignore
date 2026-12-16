@@ -5,7 +5,8 @@ build/
 .DS_Store
 pubspec.lock
 .flutter-plugins-dependencies
-/example/
+/example/*
+!/example/example.md
 /models/
 /tool/
 /docs/

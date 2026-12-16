@@ -11,11 +11,15 @@
 
 [**在线体验 · Live demo**](https://3d.tinyimage.space/) · [预览项目与网页导出说明](playground/README.md) · [查看 Flutter 实现](playground/lib/main.dart)
 
+[**灯塔港**](https://3d.tinyimage.space/?model=harbor) · [**弹珠工坊**](https://3d.tinyimage.space/?model=marbles) · [**雪山缆车**](https://3d.tinyimage.space/?model=alpine) · [单文件 Example](https://github.com/bugeng777/flutter_3d_widget/blob/main/example/lib/example.dart)
+
+默认打开灯塔港。点「天气示例」（手机上为雷雨图标），在模型空白处滚动预报列表，再点选时间行。左上角菜单可切换到 [甲虫松鼠](https://3d.tinyimage.space/?model=squirrel)、鹈鹕或机器人。
+
 在仓库根目录运行 `cd playground && flutter pub get && flutter run -d chrome`。拖动模型、调整光源、切换材质，点「查看代码」复制当前 Dart 配置。
 
-[![甲虫松鼠交互预览，左侧是可旋转的模型，右侧可实时调整光影、材质、镜头与交互](docs/playground.png)](https://3d.tinyimage.space/)
+[![灯塔港交互预览，左侧是可旋转的景观，右侧可实时调整光影、材质、镜头与交互](https://raw.githubusercontent.com/bugeng777/flutter_3d_widget/main/docs/playground.png)](https://3d.tinyimage.space/)
 
-**试一下穿透**　打开「交互」，点一次左下角的「底层按钮」。切到「整个方框」再点同一位置，观察计数和点击接收方的变化。
+**试一下穿透**　打开「交互」，点一次「底层按钮」（景观左上角、角色左下角）。切到「整个方框」再点同一位置，观察计数和点击接收方的变化。
 
 ### 点击穿透 · Touch Pass-Through
 
@@ -122,7 +126,9 @@ SpatialModel.asset(
 
 ### 微缩景观 · Pocket Worlds
 
-点击示例应用左上角的山形图标，在灯塔港、雪山缆车和弹珠工坊之间切换。点右上角的雷雨图标进入天气页，眼睛图标可以开关粒子效果。
+完成下方的示例初始化后，在 `example` 目录运行 `flutter run -t lib/example.dart` 即可单独体验三个景观叠加在可滚动列表上的效果。[查看接入代码与模型下载](https://github.com/bugeng777/flutter_3d_widget/blob/main/example/example.md)。
+
+点击完整示例应用左上角的山形图标，在灯塔港、雪山缆车和弹珠工坊之间切换。点右上角的雷雨图标进入天气页，眼睛图标可以开关粒子效果。
 
 **试试点击穿透**。从灯塔左侧向上滑，把逐小时预报滚到岛屿后面，再点露出的时间行。拖动灯塔本身可以旋转模型，双指可以缩放。预报使用模拟数据。
 

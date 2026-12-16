@@ -80,14 +80,20 @@ enum Island {
 }
 
 class Miniatures extends StatefulWidget {
-  const Miniatures({super.key});
+  const Miniatures({
+    super.key,
+    this.initial = Island.harbor,
+    this.showWeather = const bool.fromEnvironment('WEATHER'),
+  });
+  final Island initial;
+  final bool showWeather;
   @override
   State<Miniatures> createState() => _MiniaturesState();
 }
 
 class _MiniaturesState extends State<Miniatures> {
-  bool weather = const bool.fromEnvironment("WEATHER");
-  Island island = Island.harbor;
+  late bool weather = widget.showWeather;
+  late Island island = widget.initial;
   late Future<SpatialMesh> future = SpatialMesh.loadAsset(island.path);
   void select(Island next) => setState(() {
     island = next;

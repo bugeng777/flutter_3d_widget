@@ -5,11 +5,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_3d_widget/flutter_3d_widget.dart';
 
+import 'miniatures.dart';
+
 const teal = Color(0xff007969),
     ink = Color(0xff172e32),
     muted = Color(0xff52696e);
 const line = Color(0xffe2e9e8);
-const models = {'squirrel': '甲虫松鼠', 'pelican': '骑行鹈鹕', 'orbit': '机器人'};
+final islands = {for (final island in Island.values) island.name: island};
+const characters = {'squirrel': '甲虫松鼠', 'pelican': '骑行鹈鹕', 'orbit': '机器人'};
 const defaultPaper = 1; // 杏色
 const papers = [
   Color(0xffe1f2ed),
@@ -64,7 +67,7 @@ class _PlaygroundState extends State<Playground> {
   final cache = <String, Future<SpatialMesh>>{};
   SpatialMesh? mesh;
   late SpatialScene s;
-  String model = 'squirrel', material = '', message = '';
+  String model = Island.harbor.name, material = '', message = '';
   bool light = true, gestures = true, failed = false;
   int paper = defaultPaper, tab = 0, taps = 0, fps = 30, shadow = 2;
   SpatialHitMode hit = SpatialHitMode.mesh;
@@ -74,7 +77,14 @@ class _PlaygroundState extends State<Playground> {
   @override
   void initState() {
     super.initState();
-    load(model);
+    final requested = Uri.base.queryParameters['model'];
+    load(
+      requested != null &&
+              (islands.containsKey(requested) ||
+                  characters.containsKey(requested))
+          ? requested
+          : model,
+    );
   }
 
   Future<void> load(String id) async {
@@ -84,7 +94,11 @@ class _PlaygroundState extends State<Playground> {
       failed = false;
       message = '';
       taps = 0;
+      shadow = islands.containsKey(id) ? 0 : 2;
       material = switch (id) {
+        'harbor' => 'Coral',
+        'marbles' => 'Mint',
+        'alpine' => 'Cherry',
         'squirrel' => 'Shell',
         'pelican' => 'Ivory',
         _ => 'shell',
@@ -113,7 +127,12 @@ class _PlaygroundState extends State<Playground> {
       if (!mounted || id != model) return;
       setState(() {
         mesh = data;
-        s = s.copyWith(animation: 'clip:${data.clips.keys.first}');
+        if (!data.triangles.any((face) => face.$5 == material)) {
+          material = data.triangles.first.$5;
+        }
+        s =
+            islands[id]?.scene(data) ??
+            s.copyWith(animation: 'clip:${data.clips.keys.first}');
       });
     } catch (e) {
       cache.remove(id);
@@ -129,7 +148,6 @@ class _PlaygroundState extends State<Playground> {
       light = gestures = true;
       paper = defaultPaper;
       fps = 30;
-      shadow = 2;
       hit = SpatialHitMode.mesh;
     });
     load(model);
@@ -171,20 +189,44 @@ class _PlaygroundState extends State<Playground> {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    Text(
-                      'Flutter 3D Widget',
-                      style: TextStyle(
-                        fontSize: tiny ? 15 : 19,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -.6,
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              c.maxWidth < 365
+                                  ? 'Flutter 3D'
+                                  : 'Flutter 3D Widget',
+                              style: TextStyle(
+                                fontSize: tiny ? 15 : 19,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -.6,
+                              ),
+                            ),
+                            if (!narrow)
+                              const Text(
+                                '    /    Playground',
+                                style: TextStyle(color: muted, fontSize: 16),
+                              ),
+                          ],
+                        ),
                       ),
                     ),
-                    if (!narrow)
-                      const Text(
-                        '    /    Playground',
-                        style: TextStyle(color: muted, fontSize: 16),
+                    if (tiny)
+                      IconButton(
+                        tooltip: '天气示例',
+                        onPressed: openWeather,
+                        icon: const Icon(Icons.thunderstorm_outlined),
+                      )
+                    else
+                      TextButton.icon(
+                        onPressed: openWeather,
+                        icon: const Icon(Icons.thunderstorm_outlined),
+                        label: const Text('天气示例'),
                       ),
-                    const Spacer(),
                     if (tiny)
                       IconButton(
                         tooltip: '重置',
@@ -217,7 +259,7 @@ class _PlaygroundState extends State<Playground> {
                     ? ListView(
                         children: [
                           SizedBox(
-                            height: (c.maxWidth + 64).clamp(342, 520),
+                            height: (c.maxWidth + 110).clamp(388, 566),
                             child: stage,
                           ),
                           panel(),
@@ -241,6 +283,23 @@ class _PlaygroundState extends State<Playground> {
     ),
   );
 
+  void openWeather() {
+    final island = islands[model] ?? Island.harbor;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ColoredBox(
+          color: ink,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: Miniatures(initial: island, showWeather: true),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget preview(bool small) {
     final fg = paper == 3 ? Colors.white : ink;
     return ColoredBox(
@@ -263,7 +322,7 @@ class _PlaygroundState extends State<Playground> {
                   children: [
                     DropdownButtonHideUnderline(
                       child: DropdownButton<String>(
-                        value: model,
+                        value: islands.containsKey(model) ? 'worlds' : model,
                         dropdownColor: papers[paper],
                         iconEnabledColor: fg,
                         style: TextStyle(
@@ -273,13 +332,18 @@ class _PlaygroundState extends State<Playground> {
                           color: fg,
                         ),
                         items: [
-                          for (final e in models.entries)
+                          const DropdownMenuItem(
+                            value: 'worlds',
+                            child: Text('微缩景观'),
+                          ),
+                          for (final e in characters.entries)
                             DropdownMenuItem(
                               value: e.key,
                               child: Text(e.value),
                             ),
                         ],
-                        onChanged: (v) => load(v!),
+                        onChanged: (v) =>
+                            load(v == 'worlds' ? Island.harbor.name : v!),
                       ),
                     ),
                     if (!small && mesh != null)
@@ -320,6 +384,23 @@ class _PlaygroundState extends State<Playground> {
                   ],
                 ),
               ),
+              if (islands.containsKey(model))
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    small ? 14 : 26,
+                    4,
+                    small ? 14 : 26,
+                    0,
+                  ),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 360),
+                    child: choices(
+                      [for (final island in Island.values) island.label],
+                      islands[model]?.index ?? -1,
+                      (i) => load(Island.values[i].name),
+                    ),
+                  ),
+                ),
               Expanded(
                 child: Center(
                   child: AspectRatio(
@@ -328,14 +409,15 @@ class _PlaygroundState extends State<Playground> {
                       fit: StackFit.expand,
                       children: [
                         Positioned(
-                          left: 6,
-                          bottom: 6,
+                          left: small && islands.containsKey(model) ? 0 : 6,
+                          top: islands.containsKey(model) ? 6 : null,
+                          bottom: islands.containsKey(model) ? null : 6,
                           child: FilledButton.icon(
                             style: FilledButton.styleFrom(
                               backgroundColor: Colors.white,
                               foregroundColor: teal,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
+                              padding: EdgeInsets.symmetric(
+                                horizontal: small ? 5 : 12,
                               ),
                             ),
                             onPressed: () => setState(() {
@@ -716,9 +798,9 @@ class _PlaygroundState extends State<Playground> {
           TextButton(
             onPressed: () => update(
               s.copyWith(
-                yaw: -12,
-                pitch: 15,
-                zoom: .86,
+                yaw: islands[model]?.yaw ?? -12,
+                pitch: islands[model]?.pitch ?? 15,
+                zoom: islands[model]?.zoom ?? .86,
                 perspective: false,
                 fov: 38,
               ),
@@ -738,7 +820,7 @@ class _PlaygroundState extends State<Playground> {
           ),
           note(
             [
-              '试点左下角的底层按钮。模型周围的空白可穿透，点到模型则选中材质。',
+              '试点底层按钮。模型周围的空白可穿透，点到模型则选中材质。',
               '模型的方形区域会接收所有点击，包括底层按钮所在的空白。',
               '所有点击交给底层页面，模型也不再响应拖动。',
             ][hit.index],
