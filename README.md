@@ -9,11 +9,11 @@
 
 ### 交互预览 · Flutter Web Playground
 
-[**在线体验 · Live demo**](https://bugeng777.github.io/flutter_spatial/) · [预览项目与网页导出说明](playground/README.md) · [查看 Flutter 实现](playground/lib/main.dart)
+[**在线体验 · Live demo**](https://bugeng777.github.io/flutter_3d_widget/) · [预览项目与网页导出说明](playground/README.md) · [查看 Flutter 实现](playground/lib/main.dart)
 
 在仓库根目录运行 `cd playground && flutter pub get && flutter run -d chrome`。拖动模型、调整光源、切换材质，点「查看代码」复制当前 Dart 配置。
 
-[![甲虫松鼠交互预览，左侧是可旋转的模型，右侧可实时调整光影、材质、镜头与交互](docs/playground.png)](https://bugeng777.github.io/flutter_spatial/)
+[![甲虫松鼠交互预览，左侧是可旋转的模型，右侧可实时调整光影、材质、镜头与交互](docs/playground.png)](https://bugeng777.github.io/flutter_3d_widget/)
 
 **试一下穿透**　打开「交互」，点一次左下角的「底层按钮」。切到「整个方框」再点同一位置，观察计数和点击接收方的变化。
 
@@ -55,10 +55,10 @@ flutter pub add flutter_3d_widget
 如需试用 GitHub 主分支的开发版，可改用以下命令。
 
 ```sh
-flutter pub add "flutter_3d_widget:{git: https://github.com/bugeng777/flutter_spatial.git}"
+flutter pub add "flutter_3d_widget:{git: https://github.com/bugeng777/flutter_3d_widget.git}"
 ```
 
-将自己的 GLB 放到应用的 `assets/pet.glb`，在 `pubspec.yaml` 已有的 `flutter` 节点中声明资源。示例松鼠可从 [squirrel.glb](https://github.com/bugeng777/flutter_spatial/blob/main/example/assets/squirrel.glb) 获取。
+将自己的 GLB 放到应用的 `assets/pet.glb`，在 `pubspec.yaml` 已有的 `flutter` 节点中声明资源。示例松鼠可从 [squirrel.glb](https://github.com/bugeng777/flutter_3d_widget/blob/main/example/assets/squirrel.glb) 获取。
 
 ```yaml
 flutter:
@@ -200,8 +200,8 @@ Use Flutter 3.41.9 with Dart 3.11.5 (tested locally for widget tests).
 Generate the standard platform runners once after cloning.
 
 ```sh
-git clone https://github.com/bugeng777/flutter_spatial.git
-cd flutter_spatial
+git clone https://github.com/bugeng777/flutter_3d_widget.git
+cd flutter_3d_widget
 flutter pub get
 flutter test
 cd example
