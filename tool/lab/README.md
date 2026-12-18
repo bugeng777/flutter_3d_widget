@@ -9,3 +9,27 @@ flutter create --no-pub --platforms=ios,android --org dev.flutterspatial.lab --p
 flutter pub get
 flutter run
 ```
+
+## A1 固定镜头播放采集
+
+在单独的源码副本里按上面的命令生成平台工程。使用已解锁的真机和独立的实验应用，iOS 需配置可用的开发签名。复测 0.3.0 时，将本目录下的 `integration_test/frame_window.dart`、`integration_test/playback_test.dart` 和 `test_driver/playback.dart` 按相对路径复制到 8d0fcb2 的 `example/` 目录，在该目录生成工程并执行同一命令。
+
+Xcode 27.2 拒绝 Flutter 3.41.9 模板的 iOS 13 部署目标时，可在下方 iOS 命令前加 `XCODE_XCCONFIG_FILE="$PWD/../ios-simulator.xcconfig"`。该文件只指定 iOS 15 和 arm64。旧版副本需使用本版 [配置文件](../ios-simulator.xcconfig) 的绝对路径。
+
+将 `DEVICE` 设为目标设备 ID，`REV` 设为所测渲染库的 Git 提交短哈希。每次启动采一轮，在同一台手机上交替测试两个版本，各跑三轮。保持亮度、屏幕刷新率、后端及模型一致，不触摸、不切到后台。先跑高模，再将 `A1_MODEL` 改为 `alpine` 或 `marbles` 测固定镜头的缓存候选场景。
+
+```sh
+flutter drive --profile -d "${DEVICE:?}" \
+  --driver=test_driver/playback.dart \
+  --target=integration_test/playback_test.dart \
+  --dart-define="A1_REV=${REV:?}" \
+  --dart-define=A1_MODEL=pelican_high
+```
+
+视图为 320 × 320 逻辑像素，正交镜头，俯角 22°，偏航 0°，光照开启，阴影关闭，动画不限帧。以 [Flutter 帧时序](https://api.flutter.dev/flutter/scheduler/SchedulerBinding/addTimingsCallback.html) 中的 vsync 时间戳分组，预热 5 秒，采集随后 30 秒。进入后台或回调时发现刷新率偏移超过 0.1 Hz 会使测试失败。记录系统和设备、实际显示模式、后端与热状态，排除不匹配的轮次。
+
+[采集驱动](https://api.flutter.dev/flutter/package-integration_test_integration_test_driver/integrationDriver.html)在主机的 `build/a1/playback-*.json` 逐轮保存结果。清理构建目录前先保存原始记录。
+
+- `vsyncUiRasterUs` 每项依次为相对采样起点的 vsync 时间、UI 构建和光栅化耗时，单位为微秒。`uiP50P95Us` 与 `rasterP50P95Us` 使用最近秩法。分别取三轮 P95 的中位数。
+- `overBudgetFraction` 为 UI 或光栅化耗时超过单帧预算的帧数占比，两者同时超时只计一次。预算取 Flutter 报告的显示刷新率倒数。实际丢失的显示帧还需系统侧数据确认。
+- `elapsedMsRssBytes` 约每秒记录一次启动采集后的毫秒数和进程驻留内存字节数，含预热与收尾。长时内存、静止、拖动和列表滚动另测。
