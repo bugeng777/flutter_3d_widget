@@ -33,3 +33,17 @@ flutter drive --profile -d "${DEVICE:?}" \
 - `vsyncUiRasterUs` 每项依次为相对采样起点的 vsync 时间、UI 构建和光栅化耗时，单位为微秒。`uiP50P95Us` 与 `rasterP50P95Us` 使用最近秩法。分别取三轮 P95 的中位数。
 - `overBudgetFraction` 为 UI 或光栅化耗时超过单帧预算的帧数占比，两者同时超时只计一次。预算取 Flutter 报告的显示刷新率倒数。实际丢失的显示帧还需系统侧数据确认。
 - `elapsedMsRssBytes` 约每秒记录一次启动采集后的毫秒数和进程驻留内存字节数，含预热与收尾。长时内存、静止、拖动和列表滚动另测。
+
+### 比较两版的三轮结果
+
+同一台手机、同一个模型的六份 JSON 按版本分组，前三份为基线，后三份为候选。在 `tool/lab` 运行以下命令，用实际文件名替换示例路径。
+
+```sh
+dart tool/compare_playback.dart \
+  build/a1/base-1.json build/a1/base-2.json build/a1/base-3.json \
+  build/a1/new-1.json build/a1/new-2.json build/a1/new-3.json
+```
+
+工具从逐帧数据复算分位数和超预算帧比例，核对采集摘要。重复的帧序列、同组混入不同提交、平台或场景参数不一致，以及六轮刷新率极差超过 0.1 Hz 时会报错退出。采集文件没有设备标识、系统版本、图形后端、亮度和热状态，这些条件需对照实验记录另行确认。iOS 和 Android 分开比较。
+
+每版先分别取三轮 UI 和光栅化 P95 的中位数，再取两者的较大值 `slowerP95Us`。`improvementPercent` 为该值相对基线的降幅，负数表示回退。`overBudgetFraction` 为三轮超预算帧比例的中位数。`sampledPeakRssBytes` 为各轮最高 RSS 采样值的中位数，含预热和收尾，可能遗漏采样间隔内的短时峰值。
