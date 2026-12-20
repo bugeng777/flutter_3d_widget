@@ -32,6 +32,7 @@ class Projection {
     double bob,
     double progress, {
     bool keepInFrame = false,
+    FaceOrderCache? orderCache,
   }) : scale = side * scene.zoom / 5.3,
        baseline = side * (.5 + bob) {
     final c = math.cos(yaw), s = math.sin(yaw);
@@ -87,7 +88,7 @@ class Projection {
       depth[n] = z + z2 + z3;
       visible.add(n);
     }
-    faces = sortFaces(visible, depth);
+    faces = orderCache?.sort(visible, depth) ?? sortFaces(visible, depth);
     positions = Float32List(faces.length * 6);
     int index = 0;
     for (final n in faces) {
@@ -324,6 +325,85 @@ class SpatialPainter extends CustomPainter {
       oldDelegate.lightingEnabled != lightingEnabled ||
       oldDelegate.shadowEnabled != shadowEnabled ||
       oldDelegate.shadowMode != shadowMode;
+}
+
+/// Experimental, one per projection stream. Only depth order is reused.
+/// Inputs are fresh per-frame buffers and must not be mutated after sorting.
+class FaceOrderCache {
+  Float64List? _depth;
+  Uint8List? _visibility;
+  List<int> _order = const [];
+
+  /// Number of faces carried forward by the last merge, for benchmarks.
+  int reused = 0;
+
+  List<int> sort(List<int> visible, Float64List depth) {
+    final previous = _depth;
+    final prior = _visibility;
+    _visibility = null;
+    _depth = depth;
+    reused = 0;
+    if (previous == null ||
+        previous.length != depth.length ||
+        visible.length < 512 ||
+        _order.isEmpty) {
+      return _order = sortFaces(visible, depth);
+    }
+
+    // Rotating cameras and fully animated meshes usually change every key.
+    // This probe can only choose a full sort, never approve a cached face.
+    var match = false;
+    for (int i = 0; i < 16; i++) {
+      final id = visible[i * visible.length ~/ 16];
+      if (depth[id] == previous[id]) {
+        match = true;
+        break;
+      }
+    }
+    if (!match) return _order = sortFaces(visible, depth);
+
+    // Zero depth is valid. Track visibility separately so a newly exposed
+    // face with that depth is sorted even if its old slot was zero-filled.
+    // After a full sort, reconstruct membership once on the next merge.
+    final wasVisible = prior ?? Uint8List(depth.length);
+    if (prior == null) {
+      for (final id in _order) {
+        wasVisible[id] = 1;
+      }
+    }
+    final state = Uint8List(depth.length);
+    final changed = <int>[];
+    for (final id in visible) {
+      if (wasVisible[id] != 0 && depth[id].compareTo(previous[id]) == 0) {
+        state[id] = 2;
+      } else {
+        state[id] = 1;
+        changed.add(id);
+        if (changed.length * 2 > visible.length) {
+          return _order = sortFaces(visible, depth);
+        }
+      }
+    }
+
+    _visibility = state;
+    reused = visible.length - changed.length;
+    final moving = sortFaces(changed, depth);
+    final merged = Uint32List(visible.length);
+    int out = 0, next = 0;
+    for (final id in _order) {
+      if (state[id] != 2) continue;
+      while (next < moving.length) {
+        final other = moving[next];
+        final byDepth = depth[other].compareTo(depth[id]);
+        if (byDepth > 0 || (byDepth == 0 && other > id)) break;
+        merged[out++] = other;
+        next++;
+      }
+      merged[out++] = id;
+    }
+    merged.setRange(out, merged.length, moving, next);
+    return _order = merged;
+  }
 }
 
 // Input faces are emitted in increasing mesh index order.
