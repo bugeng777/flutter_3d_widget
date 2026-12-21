@@ -9,6 +9,7 @@ import 'package:flutter_3d_widget/src/projection.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  const vertices = bool.fromEnvironment('BENCH_VERTICES');
   for (final (name, clip) in [
     ('alpine', 'Summit'),
     ('marbles', 'Pinwheel'),
@@ -24,15 +25,16 @@ void main() {
       final scene = SpatialScene(animation: 'clip:$clip', pitch: 22);
       for (final orbit in [false, true]) {
         final full = <int>[], cached = <int>[];
-        final cache = FaceOrderCache();
+        final order = FaceOrderCache();
+        final vertex = VertexProjectionCache();
         final watch = Stopwatch();
-        int reused = 0, visible = 0;
+        int reused = 0, total = 0;
         // Repeat the A1 orbit to reduce sensitivity to JIT warmup and GC.
         const frames = 48;
         for (int i = -2 * frames; i < 10 * frames; i++) {
           final t = (i % frames) / frames;
           final yaw = orbit ? .5 * math.sin(t * 2 * math.pi) : 0.0;
-          Projection project(FaceOrderCache? order) {
+          Projection project(bool optimized) {
             watch
               ..reset()
               ..start();
@@ -43,11 +45,12 @@ void main() {
               yaw,
               0,
               t,
-              orderCache: order,
+              orderCache: optimized && !vertices ? order : null,
+              vertexCache: optimized && vertices ? vertex : null,
             );
             watch.stop();
             if (i >= 0) {
-              (order == null ? full : cached).add(watch.elapsedMicroseconds);
+              (optimized ? cached : full).add(watch.elapsedMicroseconds);
             }
             return g;
           }
@@ -55,12 +58,15 @@ void main() {
           // Reverse the order on alternate cycles so every pose runs
           // equally often first and second on each path.
           final fullFirst = i.isEven == (i ~/ frames).isEven;
-          final a = project(fullFirst ? null : cache);
-          final b = project(fullFirst ? cache : null);
+          final a = project(!fullFirst);
+          final b = project(fullFirst);
           if (!listEquals(a.faces, b.faces)) fail('Face order differs at $i');
+          if (vertices && !listEquals(a.positions, b.positions)) {
+            fail('Vertex projection differs at $i');
+          }
           if (i >= 0) {
-            reused += cache.reused;
-            visible += a.faces.length;
+            reused += vertices ? vertex.reused : order.reused;
+            total += vertices ? mesh.points.length : a.faces.length;
           }
         }
         String stats(List<int> times) {
@@ -72,7 +78,8 @@ void main() {
         // ignore: avoid_print
         print(
           '$name/${orbit ? "orbit" : "fixed"} projection P50/P95 us: '
-          '${stats(full)} -> ${stats(cached)}, reused $reused/$visible',
+          '${stats(full)} -> ${stats(cached)}, reused $reused/$total '
+          '${vertices ? "vertices" : "faces"}',
         );
       }
     });

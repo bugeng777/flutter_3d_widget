@@ -11,6 +11,74 @@ enum SpatialShadowMode { blob, projected }
 
 typedef SpatialHit = ({String node, String material});
 
+typedef _Point = (double, double, double);
+typedef _ProjectedPose = ({
+  List<_Point> points,
+  Float64List xy,
+  Float64List world,
+});
+
+// Signed zeros can affect the depth tie-breaker.
+bool _samePoint(_Point a, _Point b) =>
+    identical(a, b) ||
+    (a.$1.compareTo(b.$1) == 0 &&
+        a.$2.compareTo(b.$2) == 0 &&
+        a.$3.compareTo(b.$3) == 0);
+
+/// Optional one-frame cache for clip playback. Pose sampling still runs for
+/// every frame. Only the camera transform of unchanged vertices is reusable.
+class VertexProjectionCache {
+  _ProjectedPose? _previous;
+  Record? _key;
+  int reused = 0;
+
+  _ProjectedPose? _match(
+    SpatialMesh mesh,
+    String? clip,
+    double side,
+    double yaw,
+    double bob,
+    SpatialScene scene,
+    List<_Point> points,
+  ) {
+    reused = 0;
+    final previous = _previous;
+    _previous = null;
+    // Only pose() returns a fresh snapshot. Never retain mutable mesh.points.
+    if (clip == null) {
+      _key = null;
+      return null;
+    }
+    final key = (
+      mesh,
+      clip,
+      side,
+      yaw,
+      yaw.isNegative,
+      bob,
+      scene.pitch,
+      scene.pitch.isNegative,
+      scene.zoom,
+      scene.perspective,
+      scene.fov,
+    );
+    final sameCamera = _key == key;
+    _key = key;
+    if (!sameCamera ||
+        previous == null ||
+        previous.points.length != points.length) {
+      return null;
+    }
+    // Avoid copying the world buffer for fully animated meshes. A missed
+    // opportunity here is harmless; every reused vertex is checked again.
+    final stride = math.max(1, points.length ~/ 16);
+    for (int i = 0; i < points.length; i += stride) {
+      if (_samePoint(points[i], previous.points[i])) return previous;
+    }
+    return null;
+  }
+}
+
 /// Screen-space geometry shared by painting and picking. Each horizontal
 /// band holds a subset of faces in the same back-to-front order as painting.
 class Projection {
@@ -33,6 +101,7 @@ class Projection {
     double progress, {
     bool keepInFrame = false,
     FaceOrderCache? orderCache,
+    VertexProjectionCache? vertexCache,
   }) : scale = side * scene.zoom / 5.3,
        baseline = side * (.5 + bob) {
     final c = math.cos(yaw), s = math.sin(yaw);
@@ -45,29 +114,56 @@ class Projection {
         : mesh.pose(clip, progress * mesh.clips[clip]!);
     // Keep screen positions in double precision until culling is complete.
     // Flat buffers avoid an Offset, a record and a face object per frame.
-    final xy = Float64List(points.length * 2);
-    final world = _world = Float64List(points.length * 3);
-    int u = 0, v = 0;
+    final previous = vertexCache?._match(
+      mesh,
+      clip,
+      side,
+      yaw,
+      bob,
+      scene,
+      points,
+    );
+    // Projection keeps its own packed positions and world coordinates.
+    // Only the temporary xy buffer is safe to update in place.
+    final xy = previous?.xy ?? Float64List(points.length * 2);
+    final world = _world = previous == null
+        ? Float64List(points.length * 3)
+        : Float64List.fromList(previous.world);
     final half = side / 2;
     final limit = side * .48;
     double extent = limit;
-    for (final (x, y, z) in points) {
-      final a = x * c + z * s,
-          d = z * c - x * s,
-          b = (y - .4) * cp - d * sp,
-          h = (y - .4) * sp + d * cp;
-      world[u++] = a;
-      world[u++] = b;
-      world[u++] = h;
-      final ratio = scene.perspective ? focal / math.max(.01, 7.7 - h) : scale;
-      xy[v++] = side / 2 + a * ratio;
-      xy[v++] = baseline - b * ratio;
+    int reused = 0;
+    for (int i = 0; i < points.length; i++) {
+      final u = i * 3, v = i * 2;
+      final point = points[i];
+      if (previous != null && _samePoint(point, previous.points[i])) {
+        reused++;
+      } else {
+        final (x, y, z) = point;
+        final a = x * c + z * s,
+            d = z * c - x * s,
+            b = (y - .4) * cp - d * sp,
+            h = (y - .4) * sp + d * cp;
+        world[u] = a;
+        world[u + 1] = b;
+        world[u + 2] = h;
+        final ratio = scene.perspective
+            ? focal / math.max(.01, 7.7 - h)
+            : scale;
+        xy[v] = half + a * ratio;
+        xy[v + 1] = baseline - b * ratio;
+      }
       // Include the entire posed mesh so that hiding a part does not
       // change framing. No additional vertex pass or bounds allocation.
       if (keepInFrame) {
-        extent = math.max(extent, (xy[v - 2] - half).abs());
-        extent = math.max(extent, (xy[v - 1] - half).abs());
+        extent = math.max(extent, (xy[v] - half).abs());
+        extent = math.max(extent, (xy[v + 1] - half).abs());
       }
+    }
+    if (vertexCache != null && clip != null) {
+      vertexCache
+        .._previous = (points: points, xy: xy, world: world)
+        ..reused = reused;
     }
     frameScale = extent > limit ? limit / extent : 1;
     final triangles = mesh.triangles;

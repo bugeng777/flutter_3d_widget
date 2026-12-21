@@ -84,8 +84,51 @@ void main() {
     expect(cache.reused, 799);
   });
 
+  test('vertex reuse requires the same camera and an animated snapshot', () {
+    final mesh = SpatialMesh(
+      ByteData.sublistView(
+        File('tool/lab/assets/alpine.glb').readAsBytesSync(),
+      ),
+      normalize: true,
+    );
+    final cache = VertexProjectionCache();
+    var scene = const SpatialScene(animation: 'clip:Summit');
+    double side = 256, yaw = 0, bob = 0;
+    void check(int expected) {
+      Projection render(VertexProjectionCache? vertices) =>
+          Projection(mesh, scene, side, yaw, bob, .3, vertexCache: vertices);
+      final cached = render(cache);
+      expect(cache.reused, expected);
+      expect(listEquals(cached.positions, render(null).positions), isTrue);
+    }
+
+    check(0);
+    check(mesh.points.length);
+    side = 310;
+    check(0);
+    yaw = .25;
+    check(0);
+    bob = .12;
+    check(0);
+    scene = scene.copyWith(pitch: 30);
+    check(0);
+    scene = scene.copyWith(zoom: 1.7);
+    check(0);
+    scene = scene.copyWith(perspective: true);
+    check(0);
+    scene = scene.copyWith(fov: 56);
+    check(0);
+    check(mesh.points.length);
+    scene = scene.copyWith(animation: 'none');
+    check(0);
+    scene = scene.copyWith(animation: 'clip:Summit');
+    check(0);
+  });
+
   for (final name in ['alpine', 'marbles', 'squirrel']) {
-    testWidgets('$name matches full sorting for pixels and picking', (t) async {
+    testWidgets('$name matches uncached painting, shadows and picking', (
+      t,
+    ) async {
       final mesh = SpatialMesh(
         ByteData.sublistView(
           File('tool/lab/assets/$name.glb').readAsBytesSync(),
@@ -97,7 +140,20 @@ void main() {
         pitch: 22,
       );
       final cache = FaceOrderCache();
-      final first = Projection(mesh, base, 256, 0, 0, 0, orderCache: cache);
+      final vertices = VertexProjectionCache();
+      final first = Projection(
+        mesh,
+        base,
+        256,
+        0,
+        0,
+        0,
+        orderCache: cache,
+        vertexCache: vertices,
+      );
+      final light = SpatialLighting(base.lights);
+      final shadow = first.groundShadow(base, light);
+      expect(shadow, isNotEmpty);
       final saved = List.of(first.faces);
       final material = mesh.triangles[first.faces.last].$5;
       var hits = 0, misses = 0, reused = 0;
@@ -116,10 +172,25 @@ void main() {
           0,
           i / 6,
           orderCache: order,
+          vertexCache: order == null ? null : vertices,
           keepInFrame: true,
         );
         final full = render(null), cached = render(cache);
         reused += cache.reused;
+        if (i == 4 || name == 'squirrel') {
+          expect(vertices.reused, 0);
+        } else {
+          expect(vertices.reused, greaterThan(0));
+          expect(vertices.reused, lessThan(mesh.points.length));
+        }
+        expect(listEquals(cached.positions, full.positions), isTrue);
+        expect(
+          listEquals(
+            cached.groundShadow(scene, light),
+            full.groundShadow(scene, light),
+          ),
+          isTrue,
+        );
         expect(cached.faces, orderedEquals(full.faces));
         expect(cached.frameScale, full.frameScale);
         await t.runAsync(() async {
@@ -146,6 +217,7 @@ void main() {
         expect(cached.pick(const ui.Offset(128, 128), transparent), isNull);
       }
       expect(first.faces, orderedEquals(saved));
+      expect(listEquals(first.groundShadow(base, light), shadow), isTrue);
       expect(hits, greaterThan(0));
       expect(misses, greaterThan(0));
       if (name != 'squirrel') expect(reused, greaterThan(0));
