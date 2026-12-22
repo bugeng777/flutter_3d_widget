@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/rendering.dart';
 import '../lighting.dart';
 import '../mesh.dart';
@@ -288,6 +289,83 @@ class Projection {
   }
 }
 
+/// Internal opt-in cache for one painter stream. Keep one reference pose
+/// rather than copying colors into a new face table on each frame.
+class FaceLightingCache {
+  Float64List? _probe;
+  _LitPose? _pose;
+  int reused = 0;
+
+  _LitPose? _prepare(Projection g, SpatialScene scene, bool enabled) {
+    reused = 0;
+    final previous = _pose?.world ?? _probe;
+    final world = g._world;
+    _probe = null;
+    // Defer allocating a face table until some geometry appears stationary.
+    // The probe only decides whether to try. Each face is checked below.
+    if (enabled && previous != null && previous.length == world.length) {
+      final stride = math.max(1, world.length ~/ 48) * 3;
+      for (int i = 0; i < world.length; i += stride) {
+        if (!_sameVertex(previous, world, i)) continue;
+        if (_pose == null || !_pose!.matches(g, scene)) {
+          _pose = _LitPose(g, scene);
+        }
+        return _pose;
+      }
+    }
+    _probe = enabled ? world : null;
+    _pose = null;
+    return null;
+  }
+}
+
+bool _sameVertex(Float64List a, Float64List b, int i) =>
+    a[i] == b[i] && a[i + 1] == b[i + 1] && a[i + 2] == b[i + 2];
+
+class _LitPose {
+  _LitPose(Projection g, SpatialScene scene)
+    : mesh = g.mesh,
+      world = g._world,
+      lights = scene.lights,
+      overrides = scene.colors,
+      emitters = Set.of(g.mesh.emitters),
+      triangles = List.of(g.mesh.triangles, growable: false),
+      colors = Uint32List(g.mesh.triangles.length);
+
+  final SpatialMesh mesh;
+  final Float64List world;
+  final SpatialLights lights;
+  final Map<String, int> overrides;
+  final Set<String> emitters;
+  final List<(int, int, int, Color, String, String)> triangles;
+  bool recording = true;
+
+  // Zero marks a missing or transparent face. Original mesh indices remain
+  // stable across changes in visibility and back-to-front order.
+  final Uint32List colors;
+
+  bool matches(Projection g, SpatialScene scene) =>
+      identical(mesh, g.mesh) &&
+      identical(lights, scene.lights) &&
+      identical(overrides, scene.colors) &&
+      world.length == g._world.length &&
+      triangles.length == mesh.triangles.length &&
+      setEquals(emitters, mesh.emitters);
+
+  int lookup(int n, Float64List current) {
+    final value = colors[n];
+    if (value == 0) return 0;
+    final face = mesh.triangles[n];
+    if (face != triangles[n] ||
+        !_sameVertex(world, current, 3 * face.$1) ||
+        !_sameVertex(world, current, 3 * face.$2) ||
+        !_sameVertex(world, current, 3 * face.$3)) {
+      return 0;
+    }
+    return value;
+  }
+}
+
 class SpatialPainter extends CustomPainter {
   SpatialPainter(
     this.geometry,
@@ -295,23 +373,35 @@ class SpatialPainter extends CustomPainter {
     required this.lightingEnabled,
     required this.shadowEnabled,
     required this.shadowMode,
+    this.lightingCache,
   });
   final SpatialShadowMode shadowMode;
   final bool lightingEnabled, shadowEnabled;
   final Projection geometry;
   final SpatialScene scene;
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (geometry.faces.isEmpty) return;
-    final settings = scene.lights;
-    late final light = SpatialLighting(settings);
-    final side = geometry.side;
+  final FaceLightingCache? lightingCache;
+  late final _light = SpatialLighting(scene.lights);
+
+  /// Build the packed colors separately so benchmarks can exclude recording.
+  Int32List? buildColors() {
+    final pose = lightingCache?._prepare(geometry, scene, lightingEnabled);
     final colors = Int32List(geometry.faces.length * 3);
     var index = 0;
     final values = scene.colors.map((k, v) => MapEntry(k, Color(v)));
     bool visible = false;
     final mesh = geometry.mesh, world = geometry._world;
     for (final n in geometry.faces) {
+      if (pose != null && !pose.recording) {
+        final cached = pose.lookup(n, world);
+        if (cached != 0) {
+          lightingCache!.reused++;
+          visible = true;
+          colors[index++] = cached;
+          colors[index++] = cached;
+          colors[index++] = cached;
+          continue;
+        }
+      }
       final (a, b, c, color, material, _) = mesh.triangles[n];
       final base = values.isEmpty ? color : values[material] ?? color;
       // Lit faces replace RGB, so only quantize opacity up front.
@@ -330,7 +420,7 @@ class SpatialPainter extends CustomPainter {
         final nz = (x2 - x) * (y3 - y) - (y2 - y) * (x3 - x);
         final norm = math.sqrt(nx * nx + ny * ny + nz * nz);
         if (norm > 0) {
-          final rgb = light.shade(
+          final rgb = _light.shade(
             base,
             (x + x2 + x3) / 3,
             (y + y2 + y3) / 3,
@@ -346,11 +436,22 @@ class SpatialPainter extends CustomPainter {
           value = base.toARGB32();
         }
       }
+      if (pose != null && pose.recording) pose.colors[n] = value;
       colors[index++] = value;
       colors[index++] = value;
       colors[index++] = value;
     }
-    if (!visible) return;
+    pose?.recording = false;
+    return visible ? colors : null;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (geometry.faces.isEmpty) return;
+    final colors = buildColors();
+    if (colors == null) return;
+    final settings = scene.lights;
+    final side = geometry.side;
     canvas.save();
     canvas.clipRect(Offset.zero & size);
     final fit = geometry.frameScale;
@@ -360,6 +461,7 @@ class SpatialPainter extends CustomPainter {
       canvas.scale(fit);
     }
     if (shadowEnabled && settings.shadow > 0) {
+      final light = _light;
       if (shadowMode == SpatialShadowMode.projected) {
         final mask = geometry.groundShadow(scene, light);
         if (mask.isNotEmpty) {
