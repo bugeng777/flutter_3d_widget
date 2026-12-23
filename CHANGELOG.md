@@ -1,3 +1,9 @@
+## 0.4.3
+
+- Add the [Mount Fuji walkthrough](https://3d.tinyimage.space/fuji/intro.mp4) and an animated preview of touch pass-through.
+- Open the example on a Flutter itinerary between two 3D models. Tap or scroll through the shop and pan the street outside the list. Daylight Relay remains available from the grid button.
+- No library API or runtime dependency changes.
+
 ## 0.4.2
 
 - Separate vertex color generation from Canvas recording so the two stages can be measured independently.

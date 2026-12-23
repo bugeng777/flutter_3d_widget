@@ -1,6 +1,9 @@
 name: flutter_3d_widget
 description: Interactive 3D overlays for Flutter. Tap the model or scroll and tap through empty areas to reach buttons and lists underneath.
-version: 0.4.2
+version: 0.4.3
+screenshots:
+  - description: Tap through the 3D store to check off a stop, then swipe up to reveal it in the Flutter list.
+    path: screenshots/fuji.webp
 repository: https://github.com/bugeng777/flutter_3d_widget
 environment:
   sdk: ^3.8.0

@@ -2,7 +2,13 @@
 
 [English](README.md)
 
-**Tap the 3D model. Tap or scroll through the gaps.** On iOS and Android, touches outside the model’s silhouette reach the Flutter widgets underneath, even inside the overlay’s rectangular bounds.
+[**观看 19 秒介绍视频**](https://3d.tinyimage.space/fuji/intro.mp4) · [富士山示例源码](https://github.com/bugeng777/flutter_3d_widget/blob/main/example/lib/fuji.dart)
+
+[![点穿便利店打卡，滑动列表查看刚选中的行，再从列表外横拖街景](https://raw.githubusercontent.com/bugeng777/flutter_3d_widget/main/docs/fuji.webp)](https://3d.tinyimage.space/fuji/intro.mp4)
+
+**富士山下**　点一下便利店，给后面的行程打卡。手指从同一位置上滑，就能看到刚勾选的那一行。店面使用 `SpatialHitMode.none`，模型覆盖的区域也能穿透。列表会接住手势，横拖列表外的风景才会带动街景。
+
+### 默认交互
 
 **点到松鼠，就和松鼠互动。点到松鼠周围的空白，就能操作下面的页面。** 即使按钮和模型组件的矩形范围重叠，只要按下的位置没有被模型覆盖，就能直接点击按钮，也能从空白处起手滚动列表。
 
@@ -135,6 +141,8 @@ SpatialModel.asset(
 ## 示例应用
 
 ### 白昼中继 · Daylight Relay
+
+运行示例后，点击「富士山下」左上角的网格按钮进入白昼中继。
 
 极夜前，装着春播种子的浮空温室失去联系。作为值班员，你要在回声井接收呼叫，在折光塔送出引航光束，最后引导飞艇停靠浮标港。
 

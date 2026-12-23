@@ -1,3 +1,31 @@
+# Fuji itinerary · 富士山下
+
+The example opens on a trip to Kawaguchiko at dusk. Tap the convenience
+store to check off the stop behind it. Swipe up from the same spot to reveal
+the row. The count changes immediately, even if the building hides the row.
+
+[**Watch the 19-second demo**](https://3d.tinyimage.space/fuji/intro.mp4) | [Flutter source](https://github.com/bugeng777/flutter_3d_widget/blob/main/example/lib/fuji.dart)
+
+[![Tap through the 3D shop, scroll the Flutter itinerary, then drag outside the list to pan the street.](https://raw.githubusercontent.com/bugeng777/flutter_3d_widget/main/docs/fuji.webp)](https://3d.tinyimage.space/fuji/intro.mp4)
+
+The Flutter `ListView` sits between a mountain and a storefront in a `Stack`.
+Both GLBs use `SpatialHitMode.none` so even opaque triangles let touches
+through. The reflection shares the store mesh. Decorative effects ignore
+pointers. The itinerary panel stops touches before they reach the scenery.
+Tapping a row or scrolling the list leaves the camera still.
+
+Drag horizontally outside the panel to pan the scene. The shop
+and its reflection travel together, the town moves less, and the distant
+peak stays facing the same way. It moves less than two pixels for every
+100 pixels the shop travels.
+
+Use the top-right button for the scenery view. Pinch or double-tap to
+zoom. Switch back to keep your place. Check-ins last for the session.
+
+Rebuild the two meshes with `python3 tool/fuji.py` from the repository root.
+Run `flutter test test/fuji_test.dart` inside `example` for the touch tests.
+Open the grid button at the top left for Daylight Relay.
+
 # Daylight Relay · 白昼中继
 
 The last airborne greenhouse has vanished just before polar night. You're on radio watch.

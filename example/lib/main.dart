@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'relay.dart';
+import 'fuji.dart';
 
 void main() => runApp(
-  const MaterialApp(debugShowCheckedModeBanner: false, home: RelayHome()),
+  const MaterialApp(debugShowCheckedModeBanner: false, home: FujiTrip()),
 );

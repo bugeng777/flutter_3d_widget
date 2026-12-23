@@ -2,10 +2,20 @@
 
 [Live demo](https://3d.tinyimage.space/) | [中文文档](https://github.com/bugeng777/flutter_3d_widget/blob/main/README.zh-CN.md) | [Example app](https://github.com/bugeng777/flutter_3d_widget/blob/main/example/example.md)
 
-**Tap the model. Scroll through the gaps.** Place a transparent 3D character
-over a Flutter button or list. A drag on the character rotates it. A drag
-that starts outside its silhouette scrolls the list underneath, even inside
-the same rectangular widget.
+**Put a 3D model over a Flutter list and keep the list interactive.**
+By default, the model responds to touches on its surface. Taps and swipes
+through the gaps reach the widgets below.
+
+[**Watch the 19-second demo**](https://3d.tinyimage.space/fuji/intro.mp4) | [Flutter source](https://github.com/bugeng777/flutter_3d_widget/blob/main/example/lib/fuji.dart)
+
+[![Tap through the 3D shop, scroll the Flutter itinerary, then drag outside the list to pan the street.](https://raw.githubusercontent.com/bugeng777/flutter_3d_widget/main/docs/fuji.webp)](https://3d.tinyimage.space/fuji/intro.mp4)
+
+In the Mount Fuji example, even the solid storefront lets touches through
+with `SpatialHitMode.none`. Tap the shop to check off a hidden stop, then
+swipe up from the same spot to reveal it. The list blocks gestures from
+reaching the scenery. Drag outside the list to move the street.
+
+## Live playground
 
 [![Interactive lighthouse with controls for lighting, camera and materials](https://raw.githubusercontent.com/bugeng777/flutter_3d_widget/main/docs/playground.png)](https://3d.tinyimage.space/)
 
@@ -115,6 +125,8 @@ for gusts, drifting fog and layered snow. Weather ignores taps and has its own
 frame limit. Use `enabled: false` to stop it without interrupting the model.
 
 ## Daylight Relay
+
+In the example app, tap the grid at the top left of Mount Fuji to open Daylight Relay.
 
 Guide a missing airborne greenhouse home before polar night. Tune three radio
 stations, steer the last sunlight through a prism and dock the airship.
