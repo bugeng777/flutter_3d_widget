@@ -1,3 +1,9 @@
+## 0.4.2
+
+- Separate vertex color generation from Canvas recording so the two stages can be measured independently.
+- Add internal experiments for reusing face order, projected vertices and lighting across animation frames. These caches remain disabled in the public widgets. The public API and runtime dependencies are unchanged.
+- Add [rendering benchmarks and regression checks](https://github.com/bugeng777/flutter_3d_widget/blob/main/docs/render-performance.md#a2-combined) for pixels, shadows and touch pass-through in the repository.
+
 ## 0.4.1
 
 - Add `SpatialBlizzard` with adjustable snowfall, wind, gusts, fog and a separate weather frame limit. Both weather layers let pointer events pass through.

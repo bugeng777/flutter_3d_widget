@@ -1,6 +1,6 @@
 name: flutter_3d_widget
 description: Interactive 3D overlays for Flutter. Tap the model or scroll and tap through empty areas to reach buttons and lists underneath.
-version: 0.4.1
+version: 0.4.2
 repository: https://github.com/bugeng777/flutter_3d_widget
 environment:
   sdk: ^3.8.0
