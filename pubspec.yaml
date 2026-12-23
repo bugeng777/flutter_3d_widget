@@ -1,10 +1,10 @@
 name: flutter_3d_widget
 description: Interactive 3D overlays for Flutter. Tap the model or scroll and tap through empty areas to reach buttons and lists underneath.
-version: 0.4.4
+version: 0.4.5
 screenshots:
   - description: Tap through the 3D store to check off a stop, then swipe up to reveal it in the Flutter list.
     path: screenshots/fuji.webp
-  - description: Slow snow drifts in five layers around a 3D shop at Mount Fuji.
+  - description: A finger draws a heart in the snow on the road outside a 3D shop at Mount Fuji.
     path: screenshots/snow.webp
 repository: https://github.com/bugeng777/flutter_3d_widget
 environment:

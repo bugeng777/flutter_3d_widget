@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_3d_widget/flutter_3d_widget.dart';
 
 import 'relay.dart';
+import 'snow_pavement.dart';
 
 part 'dusk.dart';
 
@@ -296,6 +297,17 @@ class _FujiTripState extends State<FujiTrip>
                                   },
                                 ),
                               ),
+                              if (_snowing)
+                                Positioned(
+                                  top: camera.ground,
+                                  left: 0,
+                                  right: 0,
+                                  bottom: 0,
+                                  child: SnowPavement(
+                                    center: camera.x,
+                                    span: camera.side,
+                                  ),
+                                ),
                             ],
                           ),
                         ),

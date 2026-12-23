@@ -13,17 +13,22 @@ through the gaps reach the widgets below.
 In the Mount Fuji example, even the solid storefront lets touches through
 with `SpatialHitMode.none`. Tap the shop to check off a hidden stop, then
 swipe up from the same spot to reveal it. The list blocks gestures from
-reaching the scenery. Drag outside the list to move the street.
+reaching the scenery. Drag the sky to move the street.
 
-## Slow snow at Mount Fuji
+## Draw in the snow at Mount Fuji
 
-[**Watch snow switch on and off (22 seconds)**](https://3d.tinyimage.space/fuji/snow.mp4)
+[**Watch the 20-second demo**](https://3d.tinyimage.space/fuji/snow.mp4?v=0.4.5) | [SnowPavement source](https://github.com/bugeng777/flutter_3d_widget/blob/main/example/lib/snow_pavement.dart)
 
-[![Snow falling in front of the shop and behind it at Mount Fuji](https://raw.githubusercontent.com/bugeng777/flutter_3d_widget/main/docs/snow.webp)](https://3d.tinyimage.space/fuji/snow.mp4)
+[![A finger draws a heart in fresh snow. The mark moves with the street and fills in again.](https://raw.githubusercontent.com/bugeng777/flutter_3d_widget/main/docs/snow.webp?v=0.4.5)](https://3d.tinyimage.space/fuji/snow.mp4?v=0.4.5)
 
-Tap the snowflake in the example app. Large flakes drift past the camera
-while smaller ones fall behind the shop. Scroll through the storefront,
-then turn off the snow. The list stays in place.
+Tap the scenery button at the top right, then the snowflake. Draw on the
+road below the shop to reveal the wet pavement. Drag the sky to pan the
+street. Your mark stays on the road and fills with fresh snow in about
+eight seconds.
+
+The package supplies `SpatialBlizzard` for falling snow and mist. The
+example adds [`SnowPavement`](https://github.com/bugeng777/flutter_3d_widget/blob/main/example/lib/snow_pavement.dart) for the interactive ground.
+It handles touches only on the road while snow is on.
 
 Wrap a bounded widget in `SpatialBlizzard`. Here, `snowing` is a boolean
 and `scene` is the widget you want to keep interactive.

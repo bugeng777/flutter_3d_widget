@@ -6,15 +6,17 @@
 
 [![点穿便利店打卡，滑动列表查看刚选中的行，再从列表外横拖街景](https://raw.githubusercontent.com/bugeng777/flutter_3d_widget/main/docs/fuji.webp)](https://3d.tinyimage.space/fuji/intro.mp4)
 
-**富士山下**　点一下便利店，给后面的行程打卡。手指从同一位置上滑，就能看到刚勾选的那一行。店面使用 `SpatialHitMode.none`，模型覆盖的区域也能穿透。列表会接住手势，横拖列表外的风景才会带动街景。
+**富士山下**　点一下便利店，给后面的行程打卡。手指从同一位置上滑，就能看到刚勾选的那一行。店面使用 `SpatialHitMode.none`，模型覆盖的区域也能穿透。列表会接住手势，横拖天空可以带动街景。
 
-### 富士山下的鹅毛大雪
+### 在富士山下的雪地画一颗心
 
-[**观看 22 秒飘雪演示**](https://3d.tinyimage.space/fuji/snow.mp4)
+[**观看 20 秒积雪互动演示**](https://3d.tinyimage.space/fuji/snow.mp4?v=0.4.5) · [路面积雪源码](https://github.com/bugeng777/flutter_3d_widget/blob/main/example/lib/snow_pavement.dart)
 
-[![点击雪花按钮，远处细雪和近处大雪花分层飘落](https://raw.githubusercontent.com/bugeng777/flutter_3d_widget/main/docs/snow.webp)](https://3d.tinyimage.space/fuji/snow.mp4)
+[![手指在雪地画心，痕迹跟着街景移动，随后被新雪填平](https://raw.githubusercontent.com/bugeng777/flutter_3d_widget/main/docs/snow.webp?v=0.4.5)](https://3d.tinyimage.space/fuji/snow.mp4?v=0.4.5)
 
-点示例右上角的雪花按钮，切换晴天和大雪。飘雪时仍能隔着店面打卡、滚动行程。关闭后天气动画停止，列表位置和打卡状态保留。
+点右上角的风景按钮，再点雪花。等路面铺上薄雪，用手指在便利店前画一颗心，就能看到雪下的湿路和倒影。横拖天空时，痕迹会留在路面原处，约 8 秒后被新雪盖住。
+
+插件里的 `SpatialBlizzard` 负责飘雪和雾气。示例中的 [`SnowPavement`](https://github.com/bugeng777/flutter_3d_widget/blob/main/example/lib/snow_pavement.dart) 负责积雪和擦除，只在下雪时接收路面范围内的手势。关闭雪效后，路面恢复原来的拖动操作。
 
 用 `SpatialBlizzard` 包住有明确宽高的组件。这里的 `snowing` 是开关状态，`scene` 是要展示的组件。
 

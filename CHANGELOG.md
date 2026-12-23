@@ -1,3 +1,9 @@
+## 0.4.5
+
+- Draw in the snow outside the shop in the Mount Fuji example. Marks move with the road and fill in as new snow falls.
+- Replace the [snow demo](https://3d.tinyimage.space/fuji/snow.mp4?v=0.4.5) and animated previews. Add tests for clearing, refilling and gesture routing.
+- The interactive pavement lives in the example. The library API and dependencies are unchanged.
+
 ## 0.4.4
 
 - Add `SpatialSnowStyle.softFlakes` to `SpatialBlizzard` with five depth layers. The default streaks remain unchanged.

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_3d_widget/flutter_3d_widget.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spatial_example/fuji.dart';
+import 'package:spatial_example/snow_pavement.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -159,9 +160,16 @@ void main() {
       expectCameraStill();
       expect(find.text('3 / 12'), findsOneWidget);
       final snowyOffset = view.offset;
+      final pavement = find.byType(SnowPavement);
+      expect(t.getTopLeft(pavement).dy, closeTo(t.getBottomLeft(list).dy, .01));
+      await t.dragFrom(t.getCenter(pavement), Offset(size.width * .22, 0));
+      await t.pump(const Duration(milliseconds: 80));
+      expectCameraStill();
+      expect(view.offset, closeTo(snowyOffset, .01));
       await t.tap(find.byTooltip('关闭飘雪'));
       await t.pumpAndSettle();
       expect(t.widget<SpatialBlizzard>(weather).enabled, isFalse);
+      expect(pavement, findsNothing);
       expect(t.state<SpatialViewState>(store), same(state));
       expect(view.offset, closeTo(snowyOffset, .01));
       expect(find.text('3 / 12'), findsOneWidget);

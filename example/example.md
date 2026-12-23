@@ -14,7 +14,7 @@ through. The reflection shares the store mesh. Decorative effects ignore
 pointers. The itinerary panel stops touches before they reach the scenery.
 Tapping a row or scrolling the list leaves the camera still.
 
-Drag horizontally outside the panel to pan the scene. The shop
+Drag horizontally on the sky to pan the scene. The shop
 and its reflection travel together, the town moves less, and the distant
 peak stays facing the same way. It moves less than two pixels for every
 100 pixels the shop travels.
@@ -22,15 +22,20 @@ peak stays facing the same way. It moves less than two pixels for every
 Use the top-right button for the scenery view. Pinch or double-tap to
 zoom. Switch back to keep your place. Check-ins last for the session.
 
-## Slow snow at Mount Fuji
+## Draw in the snow at Mount Fuji
 
-[**Watch snow switch on and off (22 seconds)**](https://3d.tinyimage.space/fuji/snow.mp4)
+[**Watch the 20-second demo**](https://3d.tinyimage.space/fuji/snow.mp4?v=0.4.5) | [SnowPavement source](https://github.com/bugeng777/flutter_3d_widget/blob/main/example/lib/snow_pavement.dart)
 
-[![Snow falling in front of the shop and behind it at Mount Fuji](https://raw.githubusercontent.com/bugeng777/flutter_3d_widget/main/docs/snow.webp)](https://3d.tinyimage.space/fuji/snow.mp4)
+[![A finger draws a heart in fresh snow. The mark moves with the street and fills in again.](https://raw.githubusercontent.com/bugeng777/flutter_3d_widget/main/docs/snow.webp?v=0.4.5)](https://3d.tinyimage.space/fuji/snow.mp4?v=0.4.5)
 
-Tap the snowflake in the example app. Large flakes drift past the camera
-while smaller ones fall behind the shop. Scroll through the storefront,
-then turn off the snow. The list stays in place.
+Tap the scenery button at the top right, then the snowflake. Draw on the
+road below the shop to reveal the wet pavement. Drag the sky to pan the
+street. Your mark stays on the road and fills with fresh snow in about
+eight seconds.
+
+The package supplies `SpatialBlizzard` for falling snow and mist. The
+example adds [`SnowPavement`](https://github.com/bugeng777/flutter_3d_widget/blob/main/example/lib/snow_pavement.dart) for the interactive ground.
+It handles touches only on the road while snow is on.
 
 This is the configuration used in the recording. Put the sky and distant
 terrain behind this widget. Pass the shop and itinerary as `scene` and
@@ -57,7 +62,8 @@ flake and mist images without unmounting the child.
 ## Rebuild and test
 
 Rebuild the two meshes with `python3 tool/fuji.py` from the repository root.
-Run `flutter test test/fuji_test.dart` inside `example` for the touch tests.
+Run `flutter test test/fuji_test.dart test/snow_pavement_test.dart` inside
+`example` to check gesture routing and snow coverage.
 Open the grid button at the top left for Daylight Relay.
 
 # Daylight Relay · 白昼中继
