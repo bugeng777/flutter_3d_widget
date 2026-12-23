@@ -22,6 +22,40 @@ peak stays facing the same way. It moves less than two pixels for every
 Use the top-right button for the scenery view. Pinch or double-tap to
 zoom. Switch back to keep your place. Check-ins last for the session.
 
+## Slow snow at Mount Fuji
+
+[**Watch snow switch on and off (22 seconds)**](https://3d.tinyimage.space/fuji/snow.mp4)
+
+[![Snow falling in front of the shop and behind it at Mount Fuji](https://raw.githubusercontent.com/bugeng777/flutter_3d_widget/main/docs/snow.webp)](https://3d.tinyimage.space/fuji/snow.mp4)
+
+Tap the snowflake in the example app. Large flakes drift past the camera
+while smaller ones fall behind the shop. Scroll through the storefront,
+then turn off the snow. The list stays in place.
+
+This is the configuration used in the recording. Put the sky and distant
+terrain behind this widget. Pass the shop and itinerary as `scene` and
+toggle the boolean `snowing` with the snowflake button.
+
+```dart
+SpatialBlizzard(
+  enabled: snowing,
+  snowStyle: SpatialSnowStyle.softFlakes,
+  snowfall: 1,
+  fallSpeed: 0.12,
+  flakeSize: 1.9,
+  wind: 0.012,
+  gusts: false,
+  fog: 0.18,
+  child: scene,
+)
+```
+
+Three layers fall behind the child and two in front. Both painters ignore
+pointers. Setting `enabled: false` stops the weather clock and releases the
+flake and mist images without unmounting the child.
+
+## Rebuild and test
+
 Rebuild the two meshes with `python3 tool/fuji.py` from the repository root.
 Run `flutter test test/fuji_test.dart` inside `example` for the touch tests.
 Open the grid button at the top left for Daylight Relay.

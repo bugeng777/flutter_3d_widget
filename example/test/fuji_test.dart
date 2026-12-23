@@ -118,8 +118,18 @@ void main() {
         expect(t.widget<SpatialView>(store).scene.yaw, yaw);
       }
 
+      final weather = find.byType(SpatialBlizzard);
+      expect(t.widget<SpatialBlizzard>(weather).enabled, isFalse);
+      await t.tap(find.byTooltip('开启飘雪'));
+      await t.pump();
+      final snow = t.widget<SpatialBlizzard>(weather);
+      expect(snow.enabled, isTrue);
+      expect(snow.snowStyle, SpatialSnowStyle.softFlakes);
+      expect(snow.fallSpeed, lessThan(.2));
+      expect(snow.flakeSize, greaterThan(1));
+      expect(t.state<SpatialViewState>(store), same(state));
       await t.tapAt(pressed!);
-      await t.pumpAndSettle();
+      await t.pump(const Duration(milliseconds: 400));
       expect(find.text('3 / 12'), findsOneWidget);
       expect(
         find.descendant(
@@ -138,15 +148,22 @@ void main() {
         t.getCenter(list),
       ]) {
         await t.dragFrom(point, Offset(size.width * .6, 0));
-        await t.pumpAndSettle();
+        await t.pump(const Duration(milliseconds: 400));
         expectCameraStill();
         expect(view.offset, 0);
         expect(find.text('3 / 12'), findsOneWidget);
       }
       await t.dragFrom(pressed, const Offset(0, -148));
-      await t.pumpAndSettle();
+      await t.pump(const Duration(milliseconds: 400));
       expect(view.offset, greaterThan(80));
       expectCameraStill();
+      expect(find.text('3 / 12'), findsOneWidget);
+      final snowyOffset = view.offset;
+      await t.tap(find.byTooltip('关闭飘雪'));
+      await t.pumpAndSettle();
+      expect(t.widget<SpatialBlizzard>(weather).enabled, isFalse);
+      expect(t.state<SpatialViewState>(store), same(state));
+      expect(view.offset, closeTo(snowyOffset, .01));
       expect(find.text('3 / 12'), findsOneWidget);
       final offset = view.offset;
       final reflection = find.byKey(const ValueKey('reflection'));

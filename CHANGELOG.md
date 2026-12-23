@@ -1,3 +1,9 @@
+## 0.4.4
+
+- Add `SpatialSnowStyle.softFlakes` to `SpatialBlizzard` with five depth layers. The default streaks remain unchanged.
+- Adjust `fallSpeed` and `flakeSize` independently of the weather frame limit.
+- Try the snowflake toggle in the Mount Fuji example or [watch the snowfall walkthrough](https://3d.tinyimage.space/fuji/snow.mp4). The list remains interactive while it snows.
+
 ## 0.4.3
 
 - Add the [Mount Fuji walkthrough](https://3d.tinyimage.space/fuji/intro.mp4) and an animated preview of touch pass-through.

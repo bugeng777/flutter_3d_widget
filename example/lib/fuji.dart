@@ -58,6 +58,7 @@ class _FujiTripState extends State<FujiTrip>
   final _visited = {0, 1};
   final _shop = SpatialMesh.loadAsset('assets/sora.glb', normalize: false);
   bool _scenic = false;
+  bool _snowing = false;
   int? _last;
   final _pan = ValueNotifier(0.0);
   late final _zoom = AnimationController(
@@ -202,79 +203,101 @@ class _FujiTripState extends State<FujiTrip>
                         ),
                       ),
                       Positioned.fill(
-                        child: !_scenic
-                            ? GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onHorizontalDragUpdate: (d) =>
-                                    _drag(d.delta.dx, scale),
-                              )
-                            : GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onScaleStart: (_) {
-                                  _zoom.stop();
-                                  _startZoom = _zoom.value;
-                                },
-                                onScaleUpdate: (d) {
-                                  _drag(
-                                    d.focalPointDelta.dx,
-                                    scale * _zoom.value * 1.14,
-                                  );
-                                  _zoom.value = _startZoom * d.scale;
-                                },
-                                onDoubleTap: () => _zoom.animateTo(
-                                  _zoom.value > 1 ? 1 : 1.75,
-                                  duration: const Duration(milliseconds: 340),
-                                  curve: Curves.easeInOutCubic,
+                        child: SpatialBlizzard(
+                          enabled: _snowing,
+                          snowStyle: SpatialSnowStyle.softFlakes,
+                          snowfall: 1,
+                          fallSpeed: .12,
+                          flakeSize: 1.9,
+                          wind: .012,
+                          gusts: false,
+                          fog: .18,
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              Positioned.fill(
+                                child: !_scenic
+                                    ? GestureDetector(
+                                        behavior: HitTestBehavior.opaque,
+                                        onHorizontalDragUpdate: (d) =>
+                                            _drag(d.delta.dx, scale),
+                                      )
+                                    : GestureDetector(
+                                        behavior: HitTestBehavior.opaque,
+                                        onScaleStart: (_) {
+                                          _zoom.stop();
+                                          _startZoom = _zoom.value;
+                                        },
+                                        onScaleUpdate: (d) {
+                                          _drag(
+                                            d.focalPointDelta.dx,
+                                            scale * _zoom.value * 1.14,
+                                          );
+                                          _zoom.value = _startZoom * d.scale;
+                                        },
+                                        onDoubleTap: () => _zoom.animateTo(
+                                          _zoom.value > 1 ? 1 : 1.75,
+                                          duration: const Duration(
+                                            milliseconds: 340,
+                                          ),
+                                          curve: Curves.easeInOutCubic,
+                                        ),
+                                      ),
+                              ),
+                              list,
+                              if (!wide)
+                                Positioned(
+                                  top: ground - scale * .272,
+                                  height: scale * .272,
+                                  left: 0,
+                                  right: 0,
+                                  child: const IgnorePointer(
+                                    child: DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                          colors: [
+                                            Color(0x00191a2c),
+                                            Color(0xff191a2c),
+                                          ],
+                                          stops: [0, .55],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              Positioned.fill(
+                                child: IgnorePointer(
+                                  child: RepaintBoundary(
+                                    child: CustomPaint(painter: _Road(camera)),
+                                  ),
                                 ),
                               ),
-                      ),
-                      list,
-                      if (!wide)
-                        Positioned(
-                          top: ground - scale * .272,
-                          height: scale * .272,
-                          left: 0,
-                          right: 0,
-                          child: const IgnorePointer(
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [
-                                    Color(0x00191a2c),
-                                    Color(0xff191a2c),
-                                  ],
-                                  stops: [0, .55],
+                              Positioned.fill(
+                                child: FutureBuilder<SpatialMesh>(
+                                  future: _shop,
+                                  builder: (context, snapshot) {
+                                    if (snapshot.hasError) {
+                                      return const Center(
+                                        child: Icon(
+                                          Icons.broken_image_outlined,
+                                          color: _milk,
+                                        ),
+                                      );
+                                    }
+                                    if (!snapshot.hasData) {
+                                      return const SizedBox.shrink();
+                                    }
+                                    return _Storefront(
+                                      snapshot.requireData,
+                                      camera,
+                                    );
+                                  },
                                 ),
                               ),
-                            ),
+                            ],
                           ),
-                        ),
-                      Positioned.fill(
-                        child: IgnorePointer(
-                          child: RepaintBoundary(
-                            child: CustomPaint(painter: _Road(camera)),
-                          ),
-                        ),
-                      ),
-                      Positioned.fill(
-                        child: FutureBuilder<SpatialMesh>(
-                          future: _shop,
-                          builder: (context, snapshot) {
-                            if (snapshot.hasError) {
-                              return const Center(
-                                child: Icon(
-                                  Icons.broken_image_outlined,
-                                  color: _milk,
-                                ),
-                              );
-                            }
-                            if (!snapshot.hasData) {
-                              return const SizedBox.shrink();
-                            }
-                            return _Storefront(snapshot.requireData, camera);
-                          },
                         ),
                       ),
                       Positioned(
@@ -320,6 +343,19 @@ class _FujiTripState extends State<FujiTrip>
                           ],
                         ),
                       ),
+                      Positioned(
+                        top: safe.top + 6,
+                        right: safe.right + 68,
+                        child: Semantics(
+                          toggled: _snowing,
+                          child: _control(
+                            Icons.ac_unit_rounded,
+                            _snowing ? '关闭飘雪' : '开启飘雪',
+                            () => setState(() => _snowing = !_snowing),
+                            active: _snowing,
+                          ),
+                        ),
+                      ),
                       if (!wide && !_scenic)
                         Positioned(
                           bottom: safe.bottom + 9,
@@ -362,17 +398,23 @@ class _FujiTripState extends State<FujiTrip>
     );
   }
 
-  Widget _control(IconData icon, String tooltip, VoidCallback onTap) =>
-      IconButton(
-        tooltip: tooltip,
-        onPressed: onTap,
-        icon: Icon(icon, color: _milk, size: 21),
-        style: IconButton.styleFrom(
-          backgroundColor: const Color(0x44222748),
-          side: const BorderSide(color: Color(0x44ffffff)),
-          fixedSize: const Size.square(42),
-        ),
-      );
+  Widget _control(
+    IconData icon,
+    String tooltip,
+    VoidCallback onTap, {
+    bool active = false,
+  }) => IconButton(
+    tooltip: tooltip,
+    onPressed: onTap,
+    icon: Icon(icon, color: active ? const Color(0xff263655) : _milk, size: 21),
+    style: IconButton.styleFrom(
+      backgroundColor: active
+          ? const Color(0xffe3f3ff)
+          : const Color(0x44222748),
+      side: const BorderSide(color: Color(0x44ffffff)),
+      fixedSize: const Size.square(42),
+    ),
+  );
 }
 
 class _Itinerary extends StatelessWidget {

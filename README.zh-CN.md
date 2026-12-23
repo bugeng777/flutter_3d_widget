@@ -8,6 +8,32 @@
 
 **富士山下**　点一下便利店，给后面的行程打卡。手指从同一位置上滑，就能看到刚勾选的那一行。店面使用 `SpatialHitMode.none`，模型覆盖的区域也能穿透。列表会接住手势，横拖列表外的风景才会带动街景。
 
+### 富士山下的鹅毛大雪
+
+[**观看 22 秒飘雪演示**](https://3d.tinyimage.space/fuji/snow.mp4)
+
+[![点击雪花按钮，远处细雪和近处大雪花分层飘落](https://raw.githubusercontent.com/bugeng777/flutter_3d_widget/main/docs/snow.webp)](https://3d.tinyimage.space/fuji/snow.mp4)
+
+点示例右上角的雪花按钮，切换晴天和大雪。飘雪时仍能隔着店面打卡、滚动行程。关闭后天气动画停止，列表位置和打卡状态保留。
+
+用 `SpatialBlizzard` 包住有明确宽高的组件。这里的 `snowing` 是开关状态，`scene` 是要展示的组件。
+
+```dart
+SpatialBlizzard(
+  enabled: snowing,
+  snowStyle: SpatialSnowStyle.softFlakes,
+  snowfall: 1,
+  fallSpeed: 0.12,
+  flakeSize: 1.9,
+  wind: 0.012,
+  gusts: false,
+  fog: 0.18,
+  child: scene,
+)
+```
+
+`fallSpeed` 控制下落速度，`flakeSize` 控制大小，默认都是 1。原有的风雪样式 `SpatialSnowStyle.streaks` 仍为默认值。只要雾气就设 `snowfall: 0`，只要雪就设 `fog: 0`。雨天可以参考[灯塔港的绘制代码](https://github.com/bugeng777/flutter_3d_widget/blob/main/tool/lab/lib/weather.dart)。
+
 ### 默认交互
 
 **点到松鼠，就和松鼠互动。点到松鼠周围的空白，就能操作下面的页面。** 即使按钮和模型组件的矩形范围重叠，只要按下的位置没有被模型覆盖，就能直接点击按钮，也能从空白处起手滚动列表。

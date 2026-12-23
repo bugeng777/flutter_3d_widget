@@ -15,6 +15,38 @@ with `SpatialHitMode.none`. Tap the shop to check off a hidden stop, then
 swipe up from the same spot to reveal it. The list blocks gestures from
 reaching the scenery. Drag outside the list to move the street.
 
+## Slow snow at Mount Fuji
+
+[**Watch snow switch on and off (22 seconds)**](https://3d.tinyimage.space/fuji/snow.mp4)
+
+[![Snow falling in front of the shop and behind it at Mount Fuji](https://raw.githubusercontent.com/bugeng777/flutter_3d_widget/main/docs/snow.webp)](https://3d.tinyimage.space/fuji/snow.mp4)
+
+Tap the snowflake in the example app. Large flakes drift past the camera
+while smaller ones fall behind the shop. Scroll through the storefront,
+then turn off the snow. The list stays in place.
+
+Wrap a bounded widget in `SpatialBlizzard`. Here, `snowing` is a boolean
+and `scene` is the widget you want to keep interactive.
+
+```dart
+SpatialBlizzard(
+  enabled: snowing,
+  snowStyle: SpatialSnowStyle.softFlakes,
+  snowfall: 1,
+  fallSpeed: 0.12,
+  flakeSize: 1.9,
+  wind: 0.012,
+  gusts: false,
+  fog: 0.18,
+  child: scene,
+)
+```
+
+Use `fallSpeed` for vertical motion and `flakeSize` for diameter. Both
+default to 1. The default style remains `SpatialSnowStyle.streaks`.
+Set `snowfall: 0` for fog alone or `fog: 0` for snow alone.
+The [rain painter](https://github.com/bugeng777/flutter_3d_widget/blob/main/tool/lab/lib/weather.dart) lives in the example project.
+
 ## Live playground
 
 [![Interactive lighthouse with controls for lighting, camera and materials](https://raw.githubusercontent.com/bugeng777/flutter_3d_widget/main/docs/playground.png)](https://3d.tinyimage.space/)
