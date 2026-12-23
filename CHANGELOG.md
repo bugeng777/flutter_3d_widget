@@ -1,3 +1,8 @@
+## 1.0.1
+
+- Move to the 1.x release line with the same public API, rendering behavior and dependencies as 0.4.5.
+- To upgrade from 0.4.x, run `flutter pub add flutter_3d_widget:^1.0.1`. No Dart code changes are required for apps using 0.4.5.
+
 ## 0.4.5
 
 - Draw in the snow outside the shop in the Mount Fuji example. Marks move with the road and fill in as new snow falls.

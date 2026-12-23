@@ -69,8 +69,6 @@ SpatialBlizzard(
 
 [查看活动页 Stack 示例](docs/squirrel.md#campaign) · [对比点击和拖动](docs/squirrel.md#gesture)
 
-**Experimental Flutter package.**
-
 [**甲虫松鼠功能图鉴 · 25 组 Flutter 渲染对照图**](docs/squirrel.md)　按画面选择中英文术语、Dart 参数和调用示例。截图来自 iOS 模拟器。
 
 ![从左到右为无光照、实时光照、外壳换色](docs/squirrel/overview.png)
