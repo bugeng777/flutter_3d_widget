@@ -5,6 +5,9 @@ build/
 .DS_Store
 pubspec.lock
 .flutter-plugins-dependencies
-example/android/
+# Keep the example's window-scoped refresh-rate bridge across flutter create.
+example/android/**
+!example/android/**/
+!example/android/app/src/main/kotlin/dev/flutterspatial/spatial_example/MainActivity.kt
 example/ios/
 example/.metadata

@@ -91,6 +91,10 @@ to see the wind turbine, cable car and airship. The six-second `Signal`
 clip drives the whole port. Rebuild the GLB from the repository root with
 `blender -b --factory-startup --python-exit-code 1 -P tool/mooring.py`.
 
+### Frame rate panel
+
+The panel shows display refresh rate (Hz), completed Flutter raster frames per second and model projections per second. A still model can show zero while snow keeps moving. The Android example requests the highest supported refresh rate in the foreground. Compare the request with the rate Android actually selects. The package leaves the host window unchanged.
+
 ### Wind and fog around a model
 
 The [controls](https://github.com/bugeng777/flutter_3d_widget/blob/main/example/lib/stages.dart)

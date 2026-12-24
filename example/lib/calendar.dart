@@ -25,11 +25,7 @@ class RelayCalendar extends StatefulWidget {
 
 class RelayCalendarState extends State<RelayCalendar>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
-  late final AnimationController _turn = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1300),
-    value: 1,
-  );
+  late final AnimationController _turn;
   late final Future<SpatialMesh> _mesh = SpatialMesh.loadAsset(
     'assets/calendar.glb',
     normalize: false,
@@ -58,6 +54,11 @@ class RelayCalendarState extends State<RelayCalendar>
   @override
   void initState() {
     super.initState();
+    _turn = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1300),
+      value: 1,
+    );
     WidgetsBinding.instance.addObserver(this);
     _day = DateUtils.dateOnly(widget.now());
     _previous = DateTime(_day.year, _day.month, _day.day - 1);

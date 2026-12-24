@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_3d_widget/flutter_3d_widget.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spatial_example/relay.dart';
@@ -167,4 +168,25 @@ void main() {
       await t.pumpWidget(const SizedBox.shrink());
     },
   );
+  testWidgets('Show requested and current display rates separately', (t) async {
+    await t.binding.setSurfaceSize(const Size(320, 568));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    const display = MethodChannel('dev.flutterspatial.relay/display');
+    final requests = <String>[];
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(display, (call) async {
+      requests.add(call.method);
+      return [90.0, 120.0];
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(display, null));
+    await t.pumpWidget(const MaterialApp(home: RelayHome()));
+    await t.pump();
+    expect(requests, ['rates']);
+    expect(find.text('请求 120 Hz'), findsOneWidget);
+    expect(find.text('90 Hz'), findsOneWidget);
+    await t.pumpWidget(const SizedBox.shrink());
+    await t.pump(const Duration(seconds: 2));
+    expect(requests, ['rates']);
+  });
 }

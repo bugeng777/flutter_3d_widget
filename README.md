@@ -185,6 +185,8 @@ watch three workers cross two bridges as a cable car passes below. Tap
 the magnifying glass to move closer. Snowfall and port animation can be
 paused independently.
 
+The upper-left panel shows the display refresh rate, completed Flutter frames per second and model projections per second. On Android, compare the requested and current refresh rates.
+
 <img src="https://raw.githubusercontent.com/bugeng777/flutter_3d_widget/main/docs/relay.png" width="320" alt="Echo Well on the iPhone simulator"> <img src="https://raw.githubusercontent.com/bugeng777/flutter_3d_widget/main/docs/blizzard.png" width="320" alt="Snow and fog controls at Sky Dock">
 
 [Scene source](https://github.com/bugeng777/flutter_3d_widget/blob/main/example/lib/relay.dart)

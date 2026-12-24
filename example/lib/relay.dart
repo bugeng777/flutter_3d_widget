@@ -1,14 +1,19 @@
+import 'dart:async';
+import 'dart:collection';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/services.dart';
 import 'package:flutter_3d_widget/flutter_3d_widget.dart';
 
 import 'calendar.dart';
 
 part 'survey.dart';
+part 'performance.dart';
 part 'stages.dart';
 part 'terrain.dart';
 
@@ -542,22 +547,11 @@ class _RelayHomeState extends State<RelayHome> {
                         height: top,
                         child: Row(
                           children: [
-                            const Icon(Icons.graphic_eq, size: 25, color: _red),
-                            const SizedBox(width: 6),
                             Expanded(
-                              child: FittedBox(
-                                alignment: Alignment.centerLeft,
-                                fit: BoxFit.scaleDown,
-                                child: _label(
-                                  site == _Site.echo
-                                      ? 'RELAY / 07'
-                                      : tuned.length == 3
-                                      ? '温室已归港'
-                                      : '已接通  0${tuned.length} / 03',
-                                  13,
-                                  fg,
-                                  1.6,
-                                ),
+                              child: _PerformanceBar(
+                                night: night,
+                                site: site,
+                                station: station,
                               ),
                             ),
                             IconButton(
@@ -848,7 +842,15 @@ class _RelayHomeState extends State<RelayHome> {
                                     child: FittedBox(
                                       alignment: Alignment.centerLeft,
                                       fit: BoxFit.scaleDown,
-                                      child: _label(site.code, 10, muted),
+                                      child: _label(
+                                        site == _Site.echo
+                                            ? site.code
+                                            : tuned.length == 3
+                                            ? '温室已归港'
+                                            : '${site.code}  ·  0${tuned.length}/03',
+                                        10,
+                                        muted,
+                                      ),
                                     ),
                                   ),
                                   _label(

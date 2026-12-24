@@ -1,3 +1,9 @@
+## 1.0.3
+
+- Compare display refresh rate, completed Flutter frames and model projections in the Daylight Relay example.
+- Request the highest supported refresh rate while the Android example is in the foreground. The library leaves the host window unchanged.
+- Fix a calendar disposal error when leaving Daylight Relay before the model finishes loading.
+
 ## 1.0.2
 
 - Explore Sky Dock up close in the example. Watch the crew cross the bridges, follow the cable car and pause the port independently of the snow.
