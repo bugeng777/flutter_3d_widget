@@ -91,9 +91,29 @@ to see the wind turbine, cable car and airship. The six-second `Signal`
 clip drives the whole port. Rebuild the GLB from the repository root with
 `blender -b --factory-startup --python-exit-code 1 -P tool/mooring.py`.
 
-### Frame rate panel
+### Performance presets
 
-The panel shows display refresh rate (Hz), completed Flutter raster frames per second and model projections per second. A still model can show zero while snow keeps moving. The Android example requests the highest supported refresh rate in the foreground. Compare the request with the rate Android actually selects. The package leaves the host window unchanged.
+Tap the upper-left panel to change modes across all three tabs. The example
+starts in ultra. For a moving reference, watch the airship at Sky Dock.
+
+| Mode | Automatic model animation | Weather |
+| --- | --- | --- |
+| Power saving (`powerSaving`) | Up to 30 FPS | Up to 15 FPS |
+| Balanced (`balanced`) | Up to 60 FPS | Up to 30 FPS |
+| Ultra (`ultra`) | Every Flutter tick | Every Flutter tick |
+
+The panel reports display refresh rate (Hz), completed Flutter raster frames
+per second and main model projections per second. A still model can show zero
+while the weather keeps moving. Camera gestures can trigger extra projections.
+In all three presets, the Android example requests the highest refresh rate
+in the display's supported modes for its window and, on Android 11 and later,
+the Flutter rendering surface. Open the menu to compare the request with the
+actual rate chosen by Android. The presets only change model and weather
+sampling. The package itself never changes the host window's refresh rate.
+
+Pass the same `performanceMode` to the model and weather
+as shown below. The preset overrides `maxFps` on each widget. Omit it to keep
+your existing limits.
 
 ### Wind and fog around a model
 
@@ -111,12 +131,12 @@ SizedBox.square(
     wind: .8,
     fog: .8,
     gusts: true,
-    maxFps: 30,
+    performanceMode: SpatialPerformanceMode.balanced,
     child: SpatialModel.asset(
       'assets/mooring.glb',
       scene: const SpatialScene(animation: 'clip:Signal', pitch: 18),
       keepInFrame: true,
-      maxFps: 30,
+      performanceMode: SpatialPerformanceMode.balanced,
     ),
   ),
 )

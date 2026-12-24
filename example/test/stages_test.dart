@@ -168,7 +168,9 @@ void main() {
       await t.pumpWidget(const SizedBox.shrink());
     },
   );
-  testWidgets('Show requested and current display rates separately', (t) async {
+  testWidgets('Performance switch starts at ultra and follows the station', (
+    t,
+  ) async {
     await t.binding.setSurfaceSize(const Size(320, 568));
     addTearDown(() => t.binding.setSurfaceSize(null));
     const display = MethodChannel('dev.flutterspatial.relay/display');
@@ -183,7 +185,61 @@ void main() {
     await t.pumpWidget(const MaterialApp(home: RelayHome()));
     await t.pump();
     expect(requests, ['rates']);
-    expect(find.text('请求 120 Hz'), findsOneWidget);
+    expect(find.text('极致'), findsOneWidget);
+    expect(find.text('90 Hz'), findsOneWidget);
+    await t.tap(find.text('浮标港').last);
+    await t.pump();
+    final model = find.byWidgetPredicate(
+      (w) => w is SpatialView && w.scene.id == 'mooring',
+    );
+    for (var n = 0; n < 100 && model.evaluate().isEmpty; n++) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await t.pump();
+    }
+    final state = t.state<SpatialViewState>(model);
+    for (final (label, mode) in [
+      ('省电', SpatialPerformanceMode.powerSaving),
+      ('均衡', SpatialPerformanceMode.balanced),
+      ('极致', SpatialPerformanceMode.ultra),
+    ]) {
+      await t.tap(find.byTooltip('性能模式'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 400));
+      expect(find.text('请求 120 Hz  /  当前 90 Hz'), findsOneWidget);
+      await t.tap(find.text(label).last);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 400));
+      expect(requests, everyElement('rates'));
+      expect(t.widget<SpatialView>(model).effectiveMaxFps, mode.modelFps);
+      expect(
+        t.widget<SpatialBlizzard>(find.byType(SpatialBlizzard)).effectiveMaxFps,
+        mode.weatherFps,
+      );
+      expect(t.state<SpatialViewState>(model), same(state));
+    }
+    await t.pumpWidget(const SizedBox.shrink());
+    expect(requests, everyElement('rates'));
+  });
+  testWidgets('Leaving before the calendar loads stops display sampling', (
+    t,
+  ) async {
+    await t.binding.setSurfaceSize(const Size(320, 568));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    const display = MethodChannel('dev.flutterspatial.relay/display');
+    final requests = <String>[];
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(display, (call) async {
+      requests.add(call.method);
+      return [90.0, 120.0];
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(display, null));
+    await t.pumpWidget(const MaterialApp(home: RelayHome()));
+    await t.pump();
+    expect(requests, ['rates']);
+    expect(find.text('极致'), findsOneWidget);
     expect(find.text('90 Hz'), findsOneWidget);
     await t.pumpWidget(const SizedBox.shrink());
     await t.pump(const Duration(seconds: 2));

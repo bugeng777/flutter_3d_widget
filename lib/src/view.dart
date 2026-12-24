@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/rendering.dart';
+import '../performance.dart';
 import '../mesh.dart';
 import '../scene.dart';
 import 'projection.dart';
@@ -28,6 +29,7 @@ class SpatialView extends StatefulWidget {
     this.lightingEnabled = true,
     this.shadowEnabled = true,
     this.shadowMode = SpatialShadowMode.blob,
+    this.performanceMode,
     this.maxFps,
   }) : assert(maxFps == null || maxFps > 0);
 
@@ -37,9 +39,16 @@ class SpatialView extends StatefulWidget {
   /// Whether to draw the blurred ground shadow, independently of lighting.
   final bool shadowEnabled;
 
+  /// When provided, the preset takes precedence over [maxFps].
+  final SpatialPerformanceMode? performanceMode;
+
   /// Cap animation sampling only. Camera and scene edits remain immediate.
   /// Null samples every vsync. The animation clock always runs at full speed.
   final int? maxFps;
+
+  /// Effective automatic sampling limit after applying the preset.
+  int? get effectiveMaxFps =>
+      performanceMode == null ? maxFps : performanceMode!.modelFps;
 
   /// Projected mode uses the key direction. Use a positive camera pitch.
   final SpatialShadowMode shadowMode;
@@ -64,7 +73,7 @@ class SpatialViewState extends State<SpatialView>
   final _sample = ValueNotifier<double>(0);
   int _slot = -1;
   void _tick() {
-    final fps = widget.maxFps;
+    final fps = widget.effectiveMaxFps;
     final elapsed = clock.lastElapsedDuration;
     if (fps != null && elapsed != null && clock.isAnimating) {
       // Select time slots rather than skipping a fixed number of ticks.
@@ -98,7 +107,7 @@ class SpatialViewState extends State<SpatialView>
   @override
   void didUpdateWidget(SpatialView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.maxFps != widget.maxFps) {
+    if (oldWidget.effectiveMaxFps != widget.effectiveMaxFps) {
       _slot = -1;
       _tick();
     }

@@ -1,12 +1,24 @@
 part of 'relay.dart';
 
+extension _PerformanceLabel on SpatialPerformanceMode {
+  String get label => switch (this) {
+    SpatialPerformanceMode.powerSaving => '省电',
+    SpatialPerformanceMode.balanced => '均衡',
+    SpatialPerformanceMode.ultra => '极致',
+  };
+}
+
 // This is an example-app preference. The package never modifies a window.
 class _PerformanceBar extends StatefulWidget {
   const _PerformanceBar({
+    required this.mode,
+    required this.select,
     required this.station,
     required this.night,
     required this.site,
   });
+  final SpatialPerformanceMode mode;
+  final ValueChanged<SpatialPerformanceMode> select;
   final GlobalKey<SpatialViewState> station;
   final bool night;
   final _Site site;
@@ -141,9 +153,9 @@ class _PerformanceBarState extends State<_PerformanceBar>
   void didUpdateWidget(_PerformanceBar oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!_active) return;
-    if (oldWidget.site != widget.site) {
+    if (oldWidget.mode != widget.mode || oldWidget.site != widget.site) {
       _resetCounters();
-      _modelCount = 0;
+      if (oldWidget.site != widget.site) _modelCount = 0;
     }
   }
 
@@ -159,8 +171,52 @@ class _PerformanceBarState extends State<_PerformanceBar>
     final ink = widget.night ? _paper : _ink;
     final dim = widget.night ? _silver : _muted;
     final accent = widget.night ? _iceBlue : _blue;
-    return Tooltip(
-      message: '屏幕刷新率、画面帧率和模型投影频率',
+    final mode = widget.mode;
+    return PopupMenuButton<SpatialPerformanceMode>(
+      tooltip: '性能模式',
+      color: widget.night ? _ink : _paper,
+      position: PopupMenuPosition.under,
+      onSelected: widget.select,
+      itemBuilder: (_) => [
+        for (final option in SpatialPerformanceMode.values)
+          PopupMenuItem(
+            value: option,
+            child: Row(
+              children: [
+                Icon(
+                  option == mode
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_unchecked,
+                  color: option == mode ? accent : dim,
+                  size: 18,
+                ),
+                const SizedBox(width: 10),
+                _label(option.label, 15, ink, 1),
+                const SizedBox(width: 13),
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: _label(
+                      option == SpatialPerformanceMode.ultra
+                          ? '模型与风雪不设上限'
+                          : '模型 ${option.modelFps} · 风雪 ${option.weatherFps} FPS',
+                      12,
+                      dim,
+                      .1,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if ((_requestedHz ?? 0) > 0)
+          PopupMenuItem<SpatialPerformanceMode>(
+            enabled: false,
+            height: 36,
+            child: _label('请求 $_requestedHz Hz  /  当前 $_hz Hz', 12, dim, .2),
+          ),
+      ],
       child: SizedBox(
         height: 48,
         child: FittedBox(
@@ -174,11 +230,11 @@ class _PerformanceBarState extends State<_PerformanceBar>
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _label(
-                    (_requestedHz ?? 0) > 0 ? '请求 $_requestedHz Hz' : '屏幕刷新率',
-                    12,
-                    ink,
-                    1,
+                  Row(
+                    children: [
+                      _label(mode.label, 14, ink, 1),
+                      Icon(Icons.keyboard_arrow_down, color: ink, size: 18),
+                    ],
                   ),
                   _label('${(_hz ?? 0) > 0 ? _hz : "–"} Hz', 11, dim, .4),
                 ],

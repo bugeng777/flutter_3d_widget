@@ -1,3 +1,8 @@
+## 1.1.0
+
+- Add optional `SpatialPerformanceMode.powerSaving`, `.balanced` and `.ultra` presets to `SpatialModel`, `SpatialView` and `SpatialBlizzard`. A preset overrides `maxFps`. Omit it to keep existing limits.
+- Switch presets from the Daylight Relay frame rate panel without restarting the animation. The example starts in ultra mode.
+
 ## 1.0.3
 
 - Compare display refresh rate, completed Flutter frames and model projections in the Daylight Relay example.

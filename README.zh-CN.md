@@ -176,7 +176,15 @@ SpatialModel.asset(
 
 浮标港的「风雪参数」可以调节雪量、横向风力、冰雾浓度和港口动画速度。降雪、阵风和港口动画可以分别关闭，切换站点会保留本次设置。
 
-左上角面板显示屏幕刷新率、Flutter 光栅化帧率和主模型每秒投影次数。Android 示例在前台时请求屏幕支持的最高刷新率，实际值由系统决定。组件本身不会修改宿主窗口。
+示例默认使用「极致」。点左上角的帧率面板可随时切换。建议在浮标港观察飞艇和风雪。面板中的 Hz 是屏幕刷新率，画面 FPS 统计 Flutter 完成光栅化的帧，模型 FPS 统计主模型每秒重新投影的次数。静止的白模可以显示 0 FPS。
+
+| 档位 | 模型自动动画上限 | 风雪更新上限 |
+| --- | --- | --- |
+| 省电 `powerSaving` | 30 FPS | 15 FPS |
+| 均衡 `balanced` | 60 FPS | 30 FPS |
+| 极致 `ultra` | 跟随 Flutter 帧时钟 | 跟随 Flutter 帧时钟 |
+
+将同一份 `performanceMode: SpatialPerformanceMode.balanced` 传给模型和外层 `SpatialBlizzard` 即可联动。该参数优先于 `maxFps`，省略时沿用原来的设置。手势和镜头调整仍即时响应。Android 示例在前台时，三档都向窗口请求屏幕支持的最高刷新率。Android 11 起还对 Flutter 绘图 Surface 发出相同请求。打开帧率面板可以对照请求值和当前刷新率，实际值由系统决定。省电档只减少模型和天气更新，不保证屏幕降频。组件本身不会修改宿主应用的刷新率。
 
 从 0.4.1 起，[SpatialBlizzard](lib/src/blizzard.dart) 可以包裹 `SpatialView` 或 `SpatialModel`。它在模型前后分层绘制风雪和雾，保留透明区域的点击穿透。将 `wind` 设为负值可反转风向，将 `fog` 或 `snowfall` 设为 0 可单独关闭冰雾或降雪。设置 `enabled: false` 会停止天气刷新，释放雾纹缓存。
 

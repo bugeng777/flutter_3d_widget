@@ -163,7 +163,17 @@ frame limit. Use `enabled: false` to stop it without interrupting the model.
 
 ### Tuning animation cost
 
-For a decorative scene, try `maxFps: 30` on the model and `maxFps: 15`
+Pass the same `performanceMode` to a `SpatialModel` or `SpatialView` and
+its surrounding `SpatialBlizzard` to coordinate their updates.
+
+| SpatialPerformanceMode | Model animation | Snow and fog |
+| --- | --- | --- |
+| `powerSaving` | Up to 30 FPS | Up to 15 FPS |
+| `balanced` | Up to 60 FPS | Up to 30 FPS |
+| `ultra` | Every Flutter tick | Every Flutter tick |
+
+A preset takes precedence over `maxFps` and leaves display settings alone.
+Omit it to set your own limits. For a decorative scene, try `maxFps: 30` on the model and `maxFps: 15`
 on the surrounding `SpatialBlizzard`. This reduces how often the animation
 and snow update. Camera gestures still update the model immediately.
 To freeze the model while snow continues to fall, set `paused: true` on
@@ -185,7 +195,10 @@ watch three workers cross two bridges as a cable car passes below. Tap
 the magnifying glass to move closer. Snowfall and port animation can be
 paused independently.
 
-The upper-left panel shows the display refresh rate, completed Flutter frames per second and model projections per second. On Android, compare the requested and current refresh rates.
+Tap the upper-left FPS panel to switch between power saving,
+balanced and ultra (default). Try Sky Dock to compare the animated model with
+Flutter's frame rate and the display's refresh rate. See the
+[performance presets](https://github.com/bugeng777/flutter_3d_widget/blob/main/example/example.md#performance-presets) for sampling limits.
 
 <img src="https://raw.githubusercontent.com/bugeng777/flutter_3d_widget/main/docs/relay.png" width="320" alt="Echo Well on the iPhone simulator"> <img src="https://raw.githubusercontent.com/bugeng777/flutter_3d_widget/main/docs/blizzard.png" width="320" alt="Snow and fog controls at Sky Dock">
 

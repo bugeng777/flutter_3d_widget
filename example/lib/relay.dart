@@ -102,6 +102,7 @@ class RelayHome extends StatefulWidget {
 
 class _RelayHomeState extends State<RelayHome> {
   _Site site = _Site.echo;
+  var performance = SpatialPerformanceMode.ultra;
   final tuned = <_Site>{};
   final nightSites = {_Site.prism};
   bool get night => nightSites.contains(site);
@@ -200,7 +201,7 @@ class _RelayHomeState extends State<RelayHome> {
           return SpatialView(
             key: station,
             mesh: mesh,
-            maxFps: 30,
+            performanceMode: performance,
             keepInFrame: true,
             lightingEnabled: site != _Site.prism || prism.lighting,
             shadowEnabled: site != _Site.prism || prism.shadow,
@@ -549,9 +550,12 @@ class _RelayHomeState extends State<RelayHome> {
                           children: [
                             Expanded(
                               child: _PerformanceBar(
+                                mode: performance,
                                 night: night,
                                 site: site,
                                 station: station,
+                                select: (mode) =>
+                                    setState(() => performance = mode),
                               ),
                             ),
                             IconButton(
@@ -690,6 +694,7 @@ class _RelayHomeState extends State<RelayHome> {
                           fit: StackFit.expand,
                           children: [
                             SpatialBlizzard(
+                              performanceMode: performance,
                               enabled: site == _Site.mooring,
                               wind: dockSettings.wind,
                               snowfall: dockSettings.snow

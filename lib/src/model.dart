@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart' show AssetBundle, ByteData;
 import 'package:flutter/widgets.dart';
 import '../mesh.dart';
+import '../performance.dart';
 import '../scene.dart';
 import 'view.dart';
 
@@ -27,6 +28,7 @@ class SpatialModel extends StatefulWidget {
     this.lightingEnabled = true,
     this.shadowEnabled = true,
     this.shadowMode = SpatialShadowMode.blob,
+    this.performanceMode,
     this.maxFps,
     this.placeholder,
     this.errorBuilder,
@@ -52,6 +54,7 @@ class SpatialModel extends StatefulWidget {
     this.lightingEnabled = true,
     this.shadowEnabled = true,
     this.shadowMode = SpatialShadowMode.blob,
+    this.performanceMode,
     this.maxFps,
     this.placeholder,
     this.errorBuilder,
@@ -86,6 +89,9 @@ class SpatialModel extends StatefulWidget {
   final ValueChanged<SpatialHit?>? onTap;
   final ValueChanged<SpatialScene>? onChanged;
   final bool lightingEnabled, shadowEnabled;
+
+  /// When provided, the preset takes precedence over [maxFps].
+  final SpatialPerformanceMode? performanceMode;
   final int? maxFps;
 
   /// Projected mode uses the key direction. Use a positive camera pitch.
@@ -204,6 +210,7 @@ class _SpatialModelState extends State<SpatialModel> {
             lightingEnabled: widget.lightingEnabled,
             shadowEnabled: widget.shadowEnabled,
             shadowMode: widget.shadowMode,
+            performanceMode: widget.performanceMode,
             maxFps: widget.maxFps,
           );
         },

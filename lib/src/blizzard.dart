@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
+import '../performance.dart';
 
 /// The shape and motion of snow in [SpatialBlizzard].
 enum SpatialSnowStyle {
@@ -31,6 +32,7 @@ class SpatialBlizzard extends StatefulWidget {
     this.fog = .75,
     this.gusts = true,
     this.hazeColor = const Color(0xff61768c),
+    this.performanceMode,
     this.maxFps = 30,
   }) : assert(snowfall >= 0 && snowfall <= 1),
        assert(fallSpeed > 0 && fallSpeed < double.infinity),
@@ -66,8 +68,15 @@ class SpatialBlizzard extends StatefulWidget {
   /// Color of the distant haze. Foreground snow and mist stay pale.
   final Color hazeColor;
 
-  /// Frame limit for weather only.
+  /// When provided, the preset takes precedence over [maxFps].
+  final SpatialPerformanceMode? performanceMode;
+
+  /// Weather frame limit when no preset is supplied.
   final int maxFps;
+
+  /// Null follows every available animation tick.
+  int? get effectiveMaxFps =>
+      performanceMode == null ? maxFps : performanceMode!.weatherFps;
 
   @override
   State<SpatialBlizzard> createState() => _BlizzardState();
@@ -85,10 +94,18 @@ class _BlizzardState extends State<SpatialBlizzard>
 
   void _tick(Duration elapsed) {
     final micros = elapsed.inMicroseconds;
-    final slot = (micros + 500) * widget.maxFps ~/ 1000000;
-    if (slot == _slot) return;
-    _slot = slot;
-    final dt = math.min((micros - _last) * .000001, 2 / widget.maxFps);
+    final fps = widget.effectiveMaxFps;
+    if (fps != null) {
+      final slot = (micros + 500) * fps ~/ 1000000;
+      if (slot == _slot) return;
+      _slot = slot;
+    }
+    // Keep the simulation continuous through rate switches and ignore long
+    // gaps when a muted ticker becomes visible again.
+    final dt = math.min(
+      (micros - _last) * .000001,
+      math.max(.1, 2 / (fps ?? 60)),
+    );
     _last = micros;
     final t = _phase.value;
     final breeze = widget.wind * _gust(t.seconds, widget.gusts);
@@ -110,6 +127,7 @@ class _BlizzardState extends State<SpatialBlizzard>
   @override
   void didUpdateWidget(SpatialBlizzard oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.effectiveMaxFps != widget.effectiveMaxFps) _slot = -1;
     _sync();
   }
 
