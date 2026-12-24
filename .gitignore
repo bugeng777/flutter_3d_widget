@@ -5,9 +5,18 @@ build/
 .DS_Store
 pubspec.lock
 .flutter-plugins-dependencies
-# Keep the example's window-scoped refresh-rate bridge across flutter create.
-example/android/**
-!example/android/**/
-!example/android/app/src/main/kotlin/dev/flutterspatial/spatial_example/MainActivity.kt
+# Keep MainActivity.kt in source control and ignore the Flutter scaffolding.
+example/android/.gitignore
+example/android/.gradle/
+example/android/.kotlin/
+example/android/gradle/
+example/android/gradlew*
+example/android/**/*.properties
+example/android/**/*.gradle*
+example/android/**/*.keystore
+example/android/**/*.jks
+example/android/app/src/*/AndroidManifest.xml
+example/android/app/src/main/res/
+example/android/app/src/main/java/
 example/ios/
 example/.metadata
