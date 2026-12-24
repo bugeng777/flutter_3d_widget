@@ -1,4 +1,5 @@
 // flutter test --no-pub -r expanded tool/cache_pipeline_benchmark.dart
+// Add --dart-define=BENCH_TRANSITIONS=true for fixed/drag/stop cycles.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -38,6 +39,10 @@ void main() {
       expect(mesh.triangles, hasLength(count));
       expect(mesh.clips[clip], greaterThan(0));
       final scene = SpatialScene(animation: 'clip:$clip', pitch: 22);
+      if (const bool.fromEnvironment('BENCH_TRANSITIONS')) {
+        await _transitions(name, mesh, scene);
+        return;
+      }
       for (final orbit in [false, true]) {
         await _compare(name, mesh, scene, orbit);
       }
@@ -55,7 +60,16 @@ class _Run {
   late Projection geometry;
   late ui.Picture picture;
 
-  void record(SpatialMesh mesh, SpatialScene scene, double yaw, double t) {
+  int measure(
+    Stopwatch watch,
+    SpatialMesh mesh,
+    SpatialScene scene,
+    double yaw,
+    double t,
+  ) {
+    watch
+      ..reset()
+      ..start();
     geometry = Projection(
       mesh,
       scene,
@@ -75,6 +89,8 @@ class _Run {
       shadowMode: SpatialShadowMode.blob,
     ).paint(ui.Canvas(recorder), ui.Size.square(_side.toDouble()));
     picture = recorder.endRecording();
+    watch.stop();
+    return watch.elapsedMicroseconds;
   }
 
   Future<Uint8List> pixels() async {
@@ -108,25 +124,15 @@ Future<void> _compare(
     final yaw = orbit ? .5 * math.sin(t * 2 * math.pi) : 0.0;
     for (final index in _orders[(pose + i ~/ _cycle) % _orders.length]) {
       final run = runs[index];
-      watch
-        ..reset()
-        ..start();
-      run.record(mesh, scene, yaw, t);
-      watch.stop();
+      final elapsed = run.measure(watch, mesh, scene, yaw, t);
       if (i >= 0) {
-        run.times.add(watch.elapsedMicroseconds);
+        run.times.add(elapsed);
         run.litFaces += run.light?.reused ?? 0;
         run.orderedFaces += run.order?.reused ?? 0;
       }
     }
     try {
-      final reference = runs.first.geometry;
-      for (final run in runs.skip(1)) {
-        if (!listEquals(run.geometry.faces, reference.faces) ||
-            !listEquals(run.geometry.positions, reference.positions)) {
-          fail('$name/$camera ${run.name} geometry differs at $i');
-        }
-      }
+      _checkGeometry(runs, '$name/$camera frame $i');
       // Read back six warmed poses, then warm up for another full cycle.
       if (i < -_cycle && pose % 8 == 4) {
         await _checkOutput(runs, scene, '$name/$camera pose $pose');
@@ -154,6 +160,105 @@ Future<void> _compare(
       'model': name,
       'camera': camera,
       'us': {for (final run in runs) run.name: run.times},
+    };
+    // ignore: avoid_print
+    print('BENCH_RAW ${jsonEncode(data)}');
+  }
+}
+
+void _checkGeometry(List<_Run> runs, String label) {
+  final reference = runs.first.geometry;
+  for (final run in runs.skip(1)) {
+    if (!listEquals(run.geometry.faces, reference.faces) ||
+        !listEquals(run.geometry.positions, reference.positions)) {
+      fail('$label ${run.name} geometry differs');
+    }
+  }
+}
+
+// The last moving frame is already at the target angle. Repeat that angle
+// to record a reference, then check reuse on the second stationary frame.
+enum _Stage { steady, start, drag, rebuild, resume }
+
+_Stage _stage(int pose) => switch (pose) {
+  12 => _Stage.start,
+  > 12 && < 28 => _Stage.drag,
+  28 => _Stage.rebuild,
+  29 => _Stage.resume,
+  _ => _Stage.steady,
+};
+
+Future<void> _transitions(
+  String name,
+  SpatialMesh mesh,
+  SpatialScene scene,
+) async {
+  const cycles = 96;
+  const warmup = 4;
+  final full = _Run('full');
+  final cache = FaceLightingCache();
+  final light = _Run('light', light: cache);
+  final runs = [full, light];
+  final reverse = [light, full];
+  final watch = Stopwatch();
+  final reused = <int>[];
+  // Reverse the drag each cycle, keeping the camera still across the seam.
+  // Alternate the first path independently of both direction and pose.
+  for (int cycle = -warmup; cycle < cycles; cycle++) {
+    for (int pose = 0; pose < _cycle; pose++) {
+      final stage = _stage(pose);
+      final yaw =
+          ((pose - 11).clamp(0, 16) / 32 - .25) * (cycle.isEven ? 1 : -1);
+      final order = (pose + (cycle / 2).floor()).isEven ? runs : reverse;
+      for (final run in order) {
+        final elapsed = run.measure(watch, mesh, scene, yaw, pose / _cycle);
+        if (cycle >= 0) run.times.add(elapsed);
+      }
+      try {
+        final label = '$name/transition cycle $cycle pose $pose';
+        _checkGeometry(runs, label);
+        final count = cache.reused;
+        final ready = cycle != -warmup || pose >= 2;
+        final expected =
+            ready &&
+            name != 'squirrel' &&
+            (stage == _Stage.steady || stage == _Stage.resume);
+        if ((count > 0) != expected) {
+          fail('$label expected reuse=$expected, got $count faces');
+        }
+        if (cycle >= 0) reused.add(count);
+        // Exercise both directions, then warm two more cycles without readback.
+        if (cycle < -2 && const {11, 12, 19, 27, 28, 29, 30}.contains(pose)) {
+          await _checkOutput(runs, scene, label);
+        }
+      } finally {
+        for (final run in runs) {
+          run.picture.dispose();
+        }
+      }
+    }
+  }
+  expect(reused, hasLength(_cycle * cycles));
+  for (final stage in _Stage.values) {
+    for (final run in runs) {
+      final sorted = [
+        for (int i = 0; i < run.times.length; i++)
+          if (_stage(i % _cycle) == stage) run.times[i],
+      ]..sort();
+      int rank(double p) => sorted[(p * sorted.length).ceil() - 1];
+      // ignore: avoid_print
+      print(
+        '$name/${stage.name} ${run.name} n=${sorted.length} P50/P95 us: ${rank(.5)}/${rank(.95)}',
+      );
+    }
+  }
+  if (const bool.fromEnvironment('BENCH_RAW')) {
+    final data = {
+      'model': name,
+      'camera': 'transition',
+      'stages': [for (int i = 0; i < _cycle; i++) _stage(i).name],
+      'us': {for (final run in runs) run.name: run.times},
+      'reused': reused,
     };
     // ignore: avoid_print
     print('BENCH_RAW ${jsonEncode(data)}');
