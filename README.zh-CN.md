@@ -172,7 +172,9 @@ SpatialModel.asset(
 
 极夜前，装着春播种子的浮空温室失去联系。作为值班员，你要在回声井接收呼叫，在折光塔送出引航光束，最后引导飞艇停靠浮标港。
 
-三个 Tab 都可以直接体验，无需先调频。回声井展示静态白模。折光塔的「光影参数」可切换光照、轮廓光和投影，调整方位与亮度。浮标港的「风雪参数」可以调节雪量、横向风力、冰雾浓度和飞艇速度。降雪、阵风和飞艇动画可以分别关闭，切换站点会保留本次设置。
+三个 Tab 都可以直接体验，无需先调频。回声井展示静态白模。折光塔的「光影参数」可切换光照、轮廓光和投影，调整方位与亮度。在浮标港点「走近廊桥」，可以近看引航员和系泊工在拱桥上擦肩而过，巡桥员沿上层廊桥巡视。点「港口全景」能看到缆车往返、风机旋转和飞艇悬停。
+
+浮标港的「风雪参数」可以调节雪量、横向风力、冰雾浓度和港口动画速度。降雪、阵风和港口动画可以分别关闭，切换站点会保留本次设置。
 
 从 0.4.1 起，[SpatialBlizzard](lib/src/blizzard.dart) 可以包裹 `SpatialView` 或 `SpatialModel`。它在模型前后分层绘制风雪和雾，保留透明区域的点击穿透。将 `wind` 设为负值可反转风向，将 `fog` 或 `snowfall` 设为 0 可单独关闭冰雾或降雪。设置 `enabled: false` 会停止天气刷新，释放雾纹缓存。
 
@@ -225,6 +227,8 @@ class _ModelOverlayState extends State<ModelOverlay> {
 ## 渲染开关
 
 [渲染性能调研与 Fragment Shader 评估](https://github.com/bugeng777/flutter_3d_widget/blob/main/docs/render-performance.md) 记录了四个模型的 CPU 基准、点击穿透回归和真机验证计划。另见 [GPU 渲染路径与索引阴影实验](https://github.com/bugeng777/flutter_3d_widget/blob/main/docs/gpu-rendering.md)。
+
+装饰性场景可以给模型设置 `maxFps: 30`，给外层 `SpatialBlizzard` 设置 `maxFps: 15`，分别减少模型和风雪的更新次数。拖动镜头时模型仍会立即响应。[镜头启停基准](https://github.com/bugeng777/flutter_3d_widget/blob/main/docs/render-performance.md#a2-transition)单独测量了停转后前两帧的 CPU 耗时。实验中的光照缓存仍默认关闭。
 
 点示例底部的「性能」单独调整以下参数。它们属于 `SpatialView` 的运行选项，场景 JSON 不受影响。
 

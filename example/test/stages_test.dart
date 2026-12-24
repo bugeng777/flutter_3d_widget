@@ -86,6 +86,15 @@ void main() {
       expect(find.byTooltip('关闭'), findsOneWidget);
       await t.tap(find.byTooltip('关闭'));
       await advance();
+      final portState = state();
+      await tap('走近廊桥');
+      await t.pump(const Duration(milliseconds: 200));
+      expect(find.text('港口全景'), findsOneWidget);
+      expect(state(), same(portState));
+      expect(state().running, isTrue);
+      await t.tap(find.byTooltip('复位视角'));
+      await advance();
+      expect(find.text('走近廊桥'), findsOneWidget);
       await tap('风雪参数');
       expect(weather().gusts, isTrue);
       await tap('阵风');
@@ -101,7 +110,7 @@ void main() {
         lessThan(0),
       );
       final phase = state().clock.value;
-      await tap('飞艇动画');
+      await tap('港口动画');
       expect(state().running, isFalse);
       expect(view().scene.progress, closeTo(phase, .001));
       final count = state().projectionCount;
@@ -130,7 +139,7 @@ void main() {
       expect(weather().snowfall, 0);
       expect(weather().fog, mist);
       await tap('风雪参数');
-      await tap('飞艇动画');
+      await tap('港口动画');
       expect(state().running, isTrue);
       expect(state().clock.value, isNot(phase));
       await tap('重置');

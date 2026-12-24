@@ -384,7 +384,7 @@ class _Parameters extends StatelessWidget {
                 const SizedBox(width: 6),
                 toggle('阵风', dock.gusts, (v) => dock.gusts = v),
                 const SizedBox(width: 6),
-                toggle('飞艇动画', dock.playing, (v) {
+                toggle('港口动画', dock.playing, (v) {
                   if (!v) dock.progress = progress();
                   dock.playing = v;
                 }),

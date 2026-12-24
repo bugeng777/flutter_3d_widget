@@ -1,3 +1,8 @@
+## 1.0.2
+
+- Explore Sky Dock up close in the example. Watch the crew cross the bridges, follow the cable car and pause the port independently of the snow.
+- Document independent model and weather sampling limits and link the [camera motion benchmark](https://github.com/bugeng777/flutter_3d_widget/blob/main/docs/render-performance.md#a2-transition). The experimental lighting cache remains disabled.
+
 ## 1.0.1
 
 - Move to the 1.x release line with the same public API, rendering behavior and dependencies as 0.4.5.

@@ -83,7 +83,13 @@ controls open. Each station remembers its settings until the app exits.
 | --- | --- |
 | 01 Echo Well | Rotate the static white model to study the silhouette. One white override per material and zero emission keep the original GLB intact. |
 | 02 Prism Array | Open **光影参数** to toggle lighting, rim light and projected shadows. Sweep the key light around the tower, then adjust its strength and the ambient level. |
-| 03 Sky Dock | Open **风雪参数** to change snow density, gusts, crosswind, fog and playback speed. Pause the airship while the storm continues. |
+| 03 Sky Dock | Open **风雪参数** to change snow density, gusts, crosswind, fog and playback speed. Pause **港口动画** while the storm continues. |
+
+Tap **走近廊桥** for a closer view of the two workers passing on the arch
+bridge and the lookout patrolling the covered walkway. Tap **港口全景**
+to see the wind turbine, cable car and airship. The six-second `Signal`
+clip drives the whole port. Rebuild the GLB from the repository root with
+`blender -b --factory-startup --python-exit-code 1 -P tool/mooring.py`.
 
 ### Wind and fog around a model
 

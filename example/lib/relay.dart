@@ -50,9 +50,9 @@ enum _Site {
     98,
     '风把系泊索吹离了塔顶。让港口的引导灯跟上飞艇的脉冲，接住这座花园。',
     '系泊锁已闭合。第一片叶子贴上舷窗，港口留住了这个冬天的绿色。',
-    -14,
-    18,
-    .86,
+    -11,
+    16,
+    1.04,
   );
 
   const _Site(
@@ -101,6 +101,7 @@ class _RelayHomeState extends State<RelayHome> {
   final nightSites = {_Site.prism};
   bool get night => nightSites.contains(site);
   bool editing = false;
+  bool nearBridge = false;
   var prism = _PrismSettings();
   var dockSettings = _DockSettings();
   final meshes = <_Site, Future<SpatialMesh>>{};
@@ -137,6 +138,7 @@ class _RelayHomeState extends State<RelayHome> {
   void changeSite(_Site next) {
     if (site != next) {
       editing = false;
+      nearBridge = false;
       site = next;
       terrain = _Terrain(site);
       camera = null;
@@ -217,6 +219,7 @@ class _RelayHomeState extends State<RelayHome> {
     const parts = {
       'Dish': '深空天线',
       'Receiver': '馈源接收器',
+      'Cableway': '缆车轨道',
       'Cable': '悬索',
       'Tower': '支撑塔',
       'Lab': '值班室',
@@ -231,8 +234,21 @@ class _RelayHomeState extends State<RelayHome> {
       'Blade': '桨叶',
       'Landing': '系泊平台',
       'Observation': '观测舱',
-      'Cargo': '种子箱',
-      'Tank': '储气罐',
+      'Pilot': '引航员',
+      'Rigger': '系泊工',
+      'Lookout': '巡桥员',
+      'Tram': '跨谷缆车',
+      'Canopy': '廊桥雪顶',
+      'Gallery': '高架廊桥',
+      'Promenade': '下层步道',
+      'Viaduct': '跨谷拱桥',
+      'Abutment': '桥台',
+      'Stair': '站房台阶',
+      'Lantern': '引航灯',
+      'Vane': '风机叶片',
+      'Turbine': '风力发电机',
+      'Fir': '雪松',
+      'Fjord': '峡湾岩柱',
       'Warehouse': '仓库',
     };
     for (final entry in parts.entries) {
@@ -376,12 +392,21 @@ class _RelayHomeState extends State<RelayHome> {
               final stage = wide
                   ? body - top - dock
                   : body - top - bottom - head;
+              final port = site == _Site.mooring;
+              final expandPort = port && !wide && !editing;
               final side = math.min(
                 w * (wide ? .54 : .99),
-                stage * (wide ? .81 : .94),
+                stage *
+                    (wide
+                        ? .81
+                        : expandPort
+                        ? 1.10
+                        : .94),
               );
               final cx = wide ? w * .706 : w * .5;
-              final cy = wide ? top + stage * .595 : top + head + stage * .545;
+              final cy = wide
+                  ? top + stage * .595
+                  : top + head + stage * (expandPort ? .465 : .545);
               final compact = wide && h < 480;
               final pageWidth = math.min(
                 wide ? w * .46 : w - pad * 1.45,
@@ -616,12 +641,43 @@ class _RelayHomeState extends State<RelayHome> {
                             ],
                           ),
                         ),
+                      if (port)
+                        Positioned(
+                          right: pad + 48,
+                          top: wide ? top + 6 : top,
+                          child: TextButton.icon(
+                            style: TextButton.styleFrom(
+                              foregroundColor: fg,
+                              backgroundColor: fg.withAlpha(18),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                              ),
+                              shape: const RoundedRectangleBorder(),
+                            ),
+                            onPressed: () => setState(() {
+                              nearBridge = !nearBridge;
+                              camera = null;
+                              node = null;
+                            }),
+                            icon: Icon(
+                              nearBridge ? Icons.zoom_out : Icons.zoom_in,
+                              size: 17,
+                            ),
+                            label: _label(
+                              nearBridge ? '港口全景' : '走近廊桥',
+                              12,
+                              fg,
+                              .4,
+                            ),
+                          ),
+                        ),
                       Positioned(
                         right: pad,
                         top: wide ? top + 6 : top,
                         child: IconButton(
                           tooltip: '复位视角',
                           onPressed: () => setState(() {
+                            nearBridge = false;
                             camera = null;
                             node = null;
                           }),
@@ -655,8 +711,15 @@ class _RelayHomeState extends State<RelayHome> {
                                   // Flutter receives a tap on the beacon only where the
                                   // mesh above it leaves a gap, even after camera changes.
                                   Positioned(
-                                    left: snowWidth / 2 - side * .37 - 23,
-                                    top: cy - snowTop - side * .21 - 23,
+                                    left:
+                                        snowWidth / 2 -
+                                        side * (port ? .385 : .37) -
+                                        23,
+                                    top:
+                                        cy -
+                                        snowTop -
+                                        side * (port ? .3 : .21) -
+                                        23,
                                     child: IconButton(
                                       tooltip: locked ? '查看航线' : '电台',
                                       onPressed: locked ? journal : tune,
@@ -676,10 +739,27 @@ class _RelayHomeState extends State<RelayHome> {
                                   ),
                                   Positioned(
                                     top: cy - snowTop - side / 2,
-                                    left: (snowWidth - side) / 2,
-                                    width: side,
+                                    // Let the bridge extend to the edges in close-up.
+                                    // SpatialView still uses the shorter side for its square.
+                                    left: port ? 0 : (snowWidth - side) / 2,
+                                    width: port ? snowWidth : side,
                                     height: side,
-                                    child: buildStation(),
+                                    child: port
+                                        ? ClipRect(
+                                            child: AnimatedScale(
+                                              scale: nearBridge ? 2.15 : 1,
+                                              alignment: const Alignment(
+                                                0,
+                                                .72,
+                                              ),
+                                              duration: const Duration(
+                                                milliseconds: 480,
+                                              ),
+                                              curve: Curves.easeInOutCubic,
+                                              child: buildStation(),
+                                            ),
+                                          )
+                                        : buildStation(),
                                   ),
                                 ],
                               ),
@@ -784,7 +864,7 @@ class _RelayHomeState extends State<RelayHome> {
                                 linked
                                     ? site.log
                                     : locked
-                                    ? "${site == _Site.prism ? "转动光源，观察塔影的变化。" : "拨开冰雾，观察阵风中的飞艇。"}\n接通${_Site.values[tuned.length].title}后可继续调频。"
+                                    ? "${site == _Site.prism ? "转动光源，观察塔影的变化。" : "沿廊桥找找巡桥员，看看桥下的缆车。"}\n接通${_Site.values[tuned.length].title}后可继续调频。"
                                     : site.clue,
                                 style: TextStyle(
                                   fontSize: short ? 12 : 14,

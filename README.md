@@ -161,6 +161,18 @@ Wrap a model in [SpatialBlizzard](https://github.com/bugeng777/flutter_3d_widget
 for gusts, drifting fog and layered snow. Weather ignores taps and has its own
 frame limit. Use `enabled: false` to stop it without interrupting the model.
 
+### Tuning animation cost
+
+For a decorative scene, try `maxFps: 30` on the model and `maxFps: 15`
+on the surrounding `SpatialBlizzard`. This reduces how often the animation
+and snow update. Camera gestures still update the model immediately.
+To freeze the model while snow continues to fall, set `paused: true` on
+its `SpatialScene`.
+
+The [camera benchmark](https://github.com/bugeng777/flutter_3d_widget/blob/main/docs/render-performance.md#a2-transition)
+compares CPU time while dragging and after the camera stops. It uses an
+experimental lighting cache that is disabled in the widgets.
+
 ## Daylight Relay
 
 In the example app, tap the grid at the top left of Mount Fuji to open Daylight Relay.
@@ -169,7 +181,9 @@ Guide a missing airborne greenhouse home before polar night. Tune three radio
 stations, steer the last sunlight through a prism and dock the airship.
 Tap the radio control through the gaps in the antenna. Jump to any tab to
 explore the white model, adjust the tower lights and projected shadows, or
-control snowfall and airship playback independently.
+watch three workers cross two bridges as a cable car passes below. Tap
+the magnifying glass to move closer. Snowfall and port animation can be
+paused independently.
 
 <img src="https://raw.githubusercontent.com/bugeng777/flutter_3d_widget/main/docs/relay.png" width="320" alt="Echo Well on the iPhone simulator"> <img src="https://raw.githubusercontent.com/bugeng777/flutter_3d_widget/main/docs/blizzard.png" width="320" alt="Snow and fog controls at Sky Dock">
 
