@@ -1,3 +1,8 @@
+## 1.1.1
+
+- Add [regression coverage](https://github.com/bugeng777/flutter_3d_widget/blob/main/docs/verification.md#a3-reversal) for camera reversals after a one-frame pause, switching animations and changing material visibility. Cached and uncached rendering matched in all 114 image comparisons and 32,832 hit tests.
+- The experimental caches remain disabled. The public API and runtime behavior are unchanged.
+
 ## 1.1.0
 
 - Add optional `SpatialPerformanceMode.powerSaving`, `.balanced` and `.ultra` presets to `SpatialModel`, `SpatialView` and `SpatialBlizzard`. A preset overrides `maxFps`. Omit it to keep existing limits.
