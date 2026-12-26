@@ -263,5 +263,107 @@ void main() {
       await check(clip, 0, reuse: hasStaticFaces);
       expect(vertices.reused > 0, hasStaticFaces);
     });
+
+    testWidgets(
+      '$name preserves overlapping picks through lens and light edits',
+      (tester) async {
+        final mesh = load(name);
+        final order = FaceOrderCache();
+        final vertices = VertexProjectionCache();
+        final lighting = FaceLightingCache();
+        final base = SpatialScene(
+          animation: 'clip:${mesh.clips.keys.single}',
+          pitch: 22,
+        );
+        // Freeze one pose so only the camera, lighting and occluder change.
+        Projection project(SpatialScene scene, {bool cached = false}) =>
+            Projection(
+              mesh,
+              scene,
+              192,
+              .3,
+              0,
+              .375,
+              keepInFrame: true,
+              orderCache: cached ? order : null,
+              vertexCache: cached ? vertices : null,
+            );
+
+        // Find a ray crossing two distinct materials. A miss alone would not
+        // prove that the rear surface is still selectable.
+        (ui.Offset, SpatialHit, SpatialHit) overlap(SpatialScene scene) {
+          final g = project(scene);
+          for (double y = 4; y < 192; y += 8) {
+            for (double x = 4; x < 192; x += 8) {
+              final point = ui.Offset(x, y);
+              final front = g.pick(point, scene);
+              if (front == null) continue;
+              final behind = g.pick(
+                point,
+                scene.copyWith(colors: {front.material: 0}),
+              );
+              if (behind != null) return (point, front, behind);
+            }
+          }
+          fail('No overlapping materials for $name');
+        }
+
+        for (final lens in [
+          base,
+          base.copyWith(zoom: 1.9),
+          base.copyWith(zoom: 1.9, perspective: true),
+          base.copyWith(zoom: 1.9, perspective: true, fov: 65),
+          base,
+        ]) {
+          final (point, front, behind) = overlap(lens);
+          expect(front.material, isNot(behind.material));
+          Future<Uint8List> check(
+            SpatialScene scene,
+            SpatialHit? expected,
+          ) async {
+            final full = project(scene), cached = project(scene, cached: true);
+            expect(listEquals(cached.faces, full.faces), isTrue);
+            expect(listEquals(cached.positions, full.positions), isTrue);
+            expect(cached.frameScale, full.frameScale);
+            // First query scans faces, second uses the row index.
+            for (final g in [full, cached]) {
+              expect(g.pick(point, scene), expected);
+              expect(g.pick(point, scene), expected);
+            }
+            final result = await tester.runAsync(() async {
+              final reference = await pixels(painter(full, scene));
+              final actual = await pixels(
+                painter(cached, scene, cache: lighting),
+              );
+              expect(listEquals(actual, reference), isTrue);
+              return actual;
+            });
+            return result!;
+          }
+
+          final original = await check(lens, front);
+          expect(vertices.reused, 0);
+          final relit = lens.copyWith(
+            lights: const SpatialLights(shape: LightShape.point, azimuth: 60),
+          );
+          final changed = await check(relit, front);
+          expect(listEquals(original, changed), isFalse);
+          expect(lighting.reused, 0);
+          expect(vertices.reused, mesh.points.length);
+          await check(relit, front);
+          expect(lighting.reused, greaterThan(0));
+          await check(relit.copyWith(colors: {front.material: 0}), behind);
+          await check(relit.copyWith(hidden: {front.material}), behind);
+          final clear = await check(
+            relit.copyWith(
+              colors: {for (final face in mesh.triangles) face.$5: 0},
+            ),
+            null,
+          );
+          expect(clear.every((v) => v == 0), isTrue);
+          expect(listEquals(await check(lens, front), original), isTrue);
+        }
+      },
+    );
   }
 }

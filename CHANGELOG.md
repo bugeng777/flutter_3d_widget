@@ -1,3 +1,8 @@
+## 1.1.2
+
+- Add [regression tests](https://github.com/bugeng777/flutter_3d_widget/blob/main/docs/verification.md#a3-layers) for picking through overlapping materials while changing zoom, perspective, field of view and lighting. The tests cover first and repeated taps, transparent foregrounds and restoring the original view.
+- No changes to the public API, runtime behavior or dependencies.
+
 ## 1.1.1
 
 - Add [regression coverage](https://github.com/bugeng777/flutter_3d_widget/blob/main/docs/verification.md#a3-reversal) for camera reversals after a one-frame pause, switching animations and changing material visibility. Cached and uncached rendering matched in all 114 image comparisons and 32,832 hit tests.

@@ -59,3 +59,13 @@ iPhone 17 Pro Max，Flutter Profile。临时测量版在同一个 Playground 中
 - Flutter 3.41.9、Dart 3.11.5。运行 `flutter test --no-pub test/face_lighting_cache_test.dart test/face_order_cache_test.dart` 可复测 13 项缓存测试。主库 47 项、示例 13 项测试和两处静态分析均通过。缓存继续默认关闭。
 
 **A1 真机复测进度**　8d0fcb2 和 325e1e8 的 Android arm64 Profile APK 均已构建，包内高模鹈鹕与源文件逐字节一致。vivo V2527A（Android 16）要求在设备上验证安装身份，本轮取消了独立实验应用的安装。Xcode 未检测到在线 iPhone。两端均未获得新读数，仍需按[采集步骤](../tool/lab/README.md)交替测试。
+
+<a id="a3-layers"></a>
+
+## A3 镜头与光源切换下的前后层拾取 · 2026-12-26
+
+[回归测试](../test/face_lighting_cache_test.dart)将雪山、弹珠工坊和甲虫松鼠的动画固定在 37.5% 处。保持同一组顶点、面序和光照缓存，从正交镜头放大至 1.9 倍，切到透视，视场角从 38° 调到 65°，再恢复原镜头。每一步都从完整投影中找出覆盖两种不同材质的采样点。
+
+每个镜头依次检查原光源、点光源、重复绘制、前层全透明、前层隐藏、全部透明和恢复原状。105 组带投影阴影的 192 × 192 像素对照全部一致。镜头变化时顶点重新投影，只改光源时复用全部顶点并重算光照，下一帧恢复光照复用。
+
+每组分别在完整计算与缓存路径上检查首次拾取和重复拾取，共 420 次断言。前层消失后命中预期的后层节点和材质，全部透明时画布为空且无命中。此处验证投影拾取，未测真机帧率或手势时延。复测命令为 `flutter test test/face_lighting_cache_test.dart --plain-name "overlapping picks"`。
