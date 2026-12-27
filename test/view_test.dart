@@ -142,4 +142,66 @@ void main() {
       }
     },
   );
+
+  for (final capped in [false, true]) {
+    testWidgets(
+      'fixed taps follow the visible spinning arm (capped: $capped)',
+      (tester) async {
+        final key = GlobalKey<SpatialViewState>();
+        final events = <String>[];
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Center(
+              child: SizedBox.square(
+                dimension: 300,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => events.add('back'),
+                    ),
+                    SpatialView(
+                      key: key,
+                      mesh: mesh,
+                      scene: const SpatialScene(animation: 'spin'),
+                      maxFps: capped ? 1 : null,
+                      onTap: (hit) => events.add(hit?.node ?? 'miss'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        final view = key.currentState!;
+        final point =
+            tester.getTopLeft(find.byKey(key)) + const Offset(65, 165);
+        // Orbit turns once in four seconds. Each quarter-turn alternates
+        // between an arm and empty space at this fixed screen coordinate.
+        const turns = ['Arm.L', 'back', 'Arm.R', 'back', 'Arm.L'];
+        Future<void> tap(String target) async {
+          events.clear();
+          await tester.tapAt(point);
+          expect(events, [target], reason: 'phase ${view.clock.value}');
+        }
+
+        await tap(turns.first);
+        for (var i = 1; i < turns.length; i++) {
+          final before = view.projectionCount;
+          await tester.pump(const Duration(milliseconds: 750));
+          // The clock advances even when the last projection is held.
+          expect(view.clock.value, closeTo((i - .25) / 4, .00001));
+          await tap(capped ? turns[i - 1] : turns[i]);
+          expect(view.projectionCount - before, capped ? 0 : 1);
+          await tester.pump(const Duration(milliseconds: 250));
+          await tap(turns[i]);
+          expect(view.projectionCount - before, capped ? 1 : 2);
+        }
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
+  }
 }

@@ -1,3 +1,8 @@
+## 1.1.3
+
+- Add [widget regression tests](https://github.com/bugeng777/flutter_3d_widget/blob/main/docs/verification.md#a3-moving) for taps at a fixed point as a rotating model covers and uncovers a Flutter control. With animation sampling capped, taps follow the last displayed pose.
+- No changes to the public API, runtime behavior or dependencies.
+
 ## 1.1.2
 
 - Add [regression tests](https://github.com/bugeng777/flutter_3d_widget/blob/main/docs/verification.md#a3-layers) for picking through overlapping materials while changing zoom, perspective, field of view and lighting. The tests cover first and repeated taps, transparent foregrounds and restoring the original view.
