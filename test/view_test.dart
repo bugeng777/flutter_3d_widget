@@ -204,4 +204,81 @@ void main() {
       },
     );
   }
+
+  for (final startOnArm in [false, true]) {
+    testWidgets('drag stays with its initial target (on arm: $startOnArm)', (
+      tester,
+    ) async {
+      final key = GlobalKey<SpatialViewState>();
+      final scroll = ScrollController(initialScrollOffset: 200);
+      addTearDown(scroll.dispose);
+      final changes = <SpatialScene>[];
+      final taps = <String>[];
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Center(
+            child: SizedBox.square(
+              dimension: 300,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ListView.builder(
+                    controller: scroll,
+                    physics: const ClampingScrollPhysics(),
+                    itemExtent: 50,
+                    itemCount: 30,
+                    itemBuilder: (_, _) => GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => taps.add('list'),
+                    ),
+                  ),
+                  SpatialView(
+                    key: key,
+                    mesh: mesh,
+                    scene: const SpatialScene(animation: 'spin'),
+                    onChanged: changes.add,
+                    onTap: (hit) => taps.add(hit?.node ?? 'miss'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      if (!startOnArm) await tester.pump(const Duration(seconds: 1));
+      final view = key.currentState!;
+      const local = Offset(65, 165);
+      final point = tester.getTopLeft(find.byKey(key)) + local;
+      expect(view.pick(local)?.node, startOnArm ? 'Arm.L' : null);
+      final drag = await tester.startGesture(point);
+      // Cross touch slop and return to the exact same pixel before the
+      // model rotates. Only the animation can change its coverage now.
+      await drag.moveBy(const Offset(0, 36));
+      await drag.moveBy(const Offset(0, -36));
+      await tester.pump();
+      expect(changes.isNotEmpty, startOnArm);
+      expect(scroll.offset != 200, !startOnArm);
+      final before = scroll.offset;
+      changes.clear();
+      await tester.pump(const Duration(seconds: 1));
+      expect(view.pick(local)?.node, startOnArm ? null : 'Arm.R');
+      await drag.moveBy(const Offset(0, -8));
+      await tester.pump();
+      expect(scroll.offset, before + (startOnArm ? 0 : 8));
+      if (startOnArm) {
+        expect(changes.single.pitch, lessThan(0));
+      } else {
+        expect(changes, isEmpty);
+      }
+      await drag.up();
+      await tester.pump();
+      expect(taps, isEmpty);
+      // A fresh pointer must use the new silhouette.
+      await tester.tapAt(point);
+      expect(taps, [startOnArm ? 'list' : 'Arm.R']);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
 }

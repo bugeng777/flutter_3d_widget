@@ -1,3 +1,8 @@
+## 1.1.4
+
+- Add [drag regression tests](https://github.com/bugeng777/flutter_3d_widget/blob/main/docs/verification.md#a3-drag) for a spinning model over a Flutter list. A drag stays with its initial target as the model moves under or away from the finger. The next tap follows the updated silhouette.
+- No changes to the public API, runtime behavior or dependencies.
+
 ## 1.1.3
 
 - Add [widget regression tests](https://github.com/bugeng777/flutter_3d_widget/blob/main/docs/verification.md#a3-moving) for taps at a fixed point as a rotating model covers and uncovers a Flutter control. With animation sampling capped, taps follow the last displayed pose.
